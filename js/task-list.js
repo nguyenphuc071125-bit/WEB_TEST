@@ -348,64 +348,78 @@
       const selectedTasks = state.tasks.filter(task =>
         selectedIds.includes(String(task.task_id))
       );
-      const memberIds = [...new Set(selectedTasks.flatMap(task =>
-        task.assignments.map(assignment => String(assignment.member_id || "")).filter(Boolean)
-      ))];
-      if (!memberIds.length) {
-        throw new Error("Các task đã chọn chưa có thành viên được phân công.");
-      }
+      const authorName = state.memberNames.get(String(state.memberId)) ||
+        state.currentUser?.user_metadata?.full_name ||
+        state.currentUser?.email ||
+        "Trưởng nhóm";
+      const recipientsByTaskAndEmail = new Map();
+      let missingEmailCount = 0;
 
-      const { data: memberships, error: membershipsError } = await state.db
-        .from("team_members")
-        .select("user_id, member_id")
-        .in("member_id", memberIds)
-        .not("user_id", "is", null);
-      if (membershipsError) throw membershipsError;
-
-      const usersByMember = new Map();
-      (memberships || []).forEach(membership => {
-        if (!membership.user_id || !membership.member_id) return;
-        const memberId = String(membership.member_id);
-        const users = usersByMember.get(memberId) || new Set();
-        users.add(String(membership.user_id));
-        usersByMember.set(memberId, users);
-      });
-
-      const batchId = window.crypto?.randomUUID?.() ||
-        `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const notifications = [];
       selectedTasks.forEach(task => {
         const title = task.task_title || task.submission_label || task.task_id;
-        const assignedMemberIds = [...new Set(task.assignments
+        const memberIds = [...new Set(task.assignments
           .map(assignment => String(assignment.member_id || ""))
           .filter(Boolean))];
-        assignedMemberIds.forEach(memberId => {
-          (usersByMember.get(memberId) || []).forEach(userId => {
-            notifications.push({
-              user_id: userId,
-              member_id: memberId,
-              task_id: String(task.task_id),
-              title: "Trưởng nhóm nhắc công việc",
-              message: `${title} sắp đến hạn (${deadline(task)}).`,
-              type: "deadline_reminder",
-              priority: "normal",
-              dedupe_key: `leader_reminder:${batchId}:${task.task_id}:${userId}`
-            });
+        memberIds.forEach(memberId => {
+          const email = String(state.memberEmails.get(memberId) || "").trim();
+          if (!email) {
+            missingEmailCount++;
+            return;
+          }
+          const key = `${task.task_id}:${email.toLowerCase()}`;
+          if (recipientsByTaskAndEmail.has(key)) return;
+          recipientsByTaskAndEmail.set(key, {
+            email,
+            name: state.memberNames.get(memberId) || email,
+            author_name: authorName,
+            task_title: title,
+            content: `Trưởng nhóm ${authorName} nhắc bạn: công việc sắp đến hạn vào ${deadline(task)}.`,
+            task_id: String(task.task_id)
           });
         });
       });
 
-      if (!notifications.length) {
-        throw new Error("Không tìm thấy tài khoản liên kết với thành viên được giao các task đã chọn.");
+      const recipients = [...recipientsByTaskAndEmail.values()];
+      if (!recipients.length) {
+        if (missingEmailCount) {
+          throw new Error("Các thành viên được giao chưa có email trong hồ sơ.");
+        }
+        throw new Error("Các task đã chọn chưa có thành viên được phân công.");
       }
-      const { error: insertError } = await state.db
-        .from("notifications")
-        .insert(notifications);
-      if (insertError) throw insertError;
 
-      state.selectedDeadlineTaskIds.clear();
-      renderTeamDeadlines();
-      setDeadlineFeedback(`Đã gửi ${notifications.length} thông báo nhắc task đến thành viên được giao.`);
+      const { data, error } = await state.db.functions.invoke("send-comment-notification", {
+        body: { recipients }
+      });
+      if (error) {
+        let message = error.message || "Không thể gọi dịch vụ gửi nhắc.";
+        if (error.context instanceof Response) {
+          const response = await error.context.clone().json().catch(() => null);
+          if (typeof response?.error === "string") message = response.error;
+        }
+        throw new Error(message);
+      }
+
+      const sentCount = Number(data?.sent_count);
+      const failedCount = Number(data?.failed_count || 0);
+      if (!Number.isSafeInteger(sentCount) || sentCount < 0 ||
+          !Number.isSafeInteger(failedCount) || failedCount < 0) {
+        throw new Error("Dịch vụ gửi nhắc trả về kết quả không hợp lệ.");
+      }
+      if (sentCount === 0 && failedCount === 0) {
+        throw new Error("Dịch vụ không xác nhận email nhắc nào đã được gửi.");
+      }
+
+      if (sentCount > 0) {
+        state.selectedDeadlineTaskIds.clear();
+        renderTeamDeadlines();
+      }
+      const resultMessage = failedCount
+        ? `Đã gửi ${sentCount}/${recipients.length} email nhắc task; ${failedCount} email gửi thất bại.`
+        : `Đã gửi ${sentCount} email nhắc task đến thành viên được giao.`;
+      const skippedMessage = missingEmailCount
+        ? ` Bỏ qua ${missingEmailCount} thành viên chưa có email.`
+        : "";
+      setDeadlineFeedback(`${resultMessage}${skippedMessage}`, failedCount > 0);
     } catch (error) {
       console.error("[task-list] Không thể gửi nhắc task:", error);
       setDeadlineFeedback(`Không thể gửi nhắc task: ${error.message || "Lỗi không xác định."}`, true);
