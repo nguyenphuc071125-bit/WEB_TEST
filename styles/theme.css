@@ -164,6 +164,18 @@ html[data-theme="dark"] .ace-chatbot-messages {
     border-color: var(--border);
 }
 
+html[data-theme="dark"] .ace-chatbot-history-item,
+html[data-theme="dark"] .ace-chatbot-composer textarea {
+    background-color: var(--surface-secondary);
+    color: var(--text-primary);
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .ace-chatbot-history-item small,
+html[data-theme="dark"] .ace-chatbot-status-message a {
+    color: var(--text-muted);
+}
+
 html[data-theme="dark"] .notification-detail-dialog > p {
     color: var(--text-secondary);
 }
@@ -207,7 +219,8 @@ html[data-theme="dark"] .ace-chatbot-composer {
 }
 
 html[data-theme="dark"] .ace-chatbot-input,
-html[data-theme="dark"] .ace-chatbot-composer input {
+html[data-theme="dark"] .ace-chatbot-composer input,
+html[data-theme="dark"] .ace-chatbot-composer textarea {
     color: var(--text-primary);
 }
 
@@ -286,7 +299,8 @@ html[data-theme="dark"] .team-deadline-task-due strong {
 html[data-theme="dark"] .search-box input,
 html[data-theme="dark"] .history-search input,
 html[data-theme="dark"] .task-search-box input,
-html[data-theme="dark"] .chat-composer input {
+html[data-theme="dark"] .chat-composer input,
+html[data-theme="dark"] .chat-composer textarea {
     background-color: transparent;
 }
 
@@ -332,11 +346,11 @@ html[data-theme="dark"] .chat-composer {
     border-color: var(--border);
 }
 
-html[data-theme="dark"] .chat-composer input {
+html[data-theme="dark"] .chat-composer textarea {
     color: var(--text-primary);
 }
 
-html[data-theme="dark"] .chat-composer input::placeholder {
+html[data-theme="dark"] .chat-composer textarea::placeholder {
     color: var(--text-muted);
 }
 

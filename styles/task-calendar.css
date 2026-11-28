@@ -280,6 +280,22 @@ svg {
     font: inherit;
 }
 
+.calendar-current-event-value {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    max-width: 320px;
+    overflow: hidden;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text-primary);
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .calendar-filter-field select:focus,
 .calendar-filter-field input:focus {
     outline: 2px solid rgba(91, 111, 225, .18);

@@ -155,6 +155,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             showMessage("sessionMessage", `Đăng xuất chưa thành công: ${error.message}`, "error");
             return;
         }
+        try {
+            localStorage.removeItem("mediatask_sidebar_role");
+        } catch (storageError) {
+            console.warn("Không thể xóa vai trò menu đã lưu:", storageError);
+        }
         window.location.replace("login.html");
     });
 

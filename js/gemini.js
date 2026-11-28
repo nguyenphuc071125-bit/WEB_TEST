@@ -9,7 +9,6 @@
     "use strict";
 
     const STORAGE_KEY = "mediatask_gemini_api_key";
-    const CONVERSATIONS_KEY = "mediatask_conversations";
     const ACTIVE_EVENT_KEY = "mediatask_active_event_id";
 
     // API Key được cung cấp bởi người dùng
@@ -30,6 +29,7 @@
             this.currentModel = "gemini-3.8-flash";
             this.activeEventId = localStorage.getItem(ACTIVE_EVENT_KEY) || null;
             this.eventsCache = null;
+            this.savedConversations = [];
         }
 
         getApiKey() {
@@ -406,28 +406,19 @@
             throw lastError || new Error("Không thể kết nối đến Gemini Flash API. Tất cả model hiện đang bận.");
         }
 
-        // Quản lý lưu lịch sử chat vào localStorage
         getSavedConversations() {
-            try {
-                return JSON.parse(localStorage.getItem(CONVERSATIONS_KEY) || "[]");
-            } catch {
-                return [];
-            }
+            return this.savedConversations;
+        }
+
+        setSavedConversations(conversations) {
+            this.savedConversations = Array.isArray(conversations) ? conversations : [];
         }
 
         saveConversation(conversation) {
-            try {
-                const list = this.getSavedConversations();
-                const existingIndex = list.findIndex(c => c.id === conversation.id);
-                if (existingIndex >= 0) {
-                    list[existingIndex] = conversation;
-                } else {
-                    list.unshift(conversation);
-                }
-                localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(list.slice(0, 10)));
-            } catch (err) {
-                console.warn("[Gemini] Không lưu được lịch sử chat:", err);
-            }
+            this.savedConversations = [
+                conversation,
+                ...this.savedConversations.filter(item => item.id !== conversation.id)
+            ].slice(0, 100);
         }
     }
 

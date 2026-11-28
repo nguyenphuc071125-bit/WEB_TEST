@@ -1,0 +1,254 @@
+:root {
+    color-scheme: light;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #252b45;
+    background: #f5f6fb;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    padding: 32px 18px;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+.test-page {
+    width: min(820px, 100%);
+    margin: 0 auto;
+}
+
+.test-header,
+.test-card-heading,
+.test-input-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.test-header {
+    margin-bottom: 24px;
+}
+
+.test-header h1 {
+    margin: 4px 0 6px;
+    font-size: clamp(26px, 5vw, 36px);
+}
+
+.test-header p,
+.test-card-heading p {
+    margin: 0;
+    color: #707994;
+    line-height: 1.5;
+}
+
+.test-key-config {
+    margin-bottom: 16px;
+    padding: 13px;
+    border: 1px solid #e1e5f0;
+    border-radius: 10px;
+    background: #fbfcff;
+}
+
+.test-key-config label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.test-key-config p {
+    margin: 7px 0 0;
+    color: #78819d;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.eyebrow {
+    color: #596bd2 !important;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+
+.test-header a,
+.test-input-row button {
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 9px;
+    background: #586bd6;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.test-input-row .secondary-button {
+    border: 1px solid #d5daea;
+    background: #fff;
+    color: #59627a;
+}
+
+.test-header a {
+    padding: 10px 14px;
+}
+
+.test-card {
+    padding: 22px;
+    border: 1px solid #e1e5f0;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 26px rgba(37, 43, 69, .06);
+}
+
+.test-card-heading {
+    align-items: flex-start;
+    margin-bottom: 16px;
+}
+
+.test-card-heading h2 {
+    margin: 0 0 5px;
+    font-size: 19px;
+}
+
+.connection-status {
+    max-width: 45%;
+    color: #5366cf;
+    font-size: 12px;
+    text-align: right;
+}
+
+.connection-status.is-error {
+    color: #b42318;
+}
+
+.test-conversation {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 300px;
+    max-height: 55vh;
+    overflow-y: auto;
+    padding: 14px;
+    border: 1px solid #e7e9f0;
+    border-radius: 12px;
+    background: #f8f9fc;
+}
+
+.conversation-empty {
+    margin: auto;
+    color: #8790a8;
+    text-align: center;
+}
+
+.test-message {
+    max-width: 88%;
+    padding: 10px 12px;
+    border: 1px solid #e1e5f0;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.test-message-user {
+    align-self: flex-end;
+    border-color: #d7dcfa;
+    background: #eef0ff;
+}
+
+.test-message-assistant {
+    align-self: flex-start;
+}
+
+.test-message strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #596bd2;
+    font-size: 12px;
+}
+
+.test-message p {
+    margin: 0;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.test-form {
+    margin-top: 16px;
+}
+
+.test-form label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.test-input-row input {
+    min-width: 0;
+    min-height: 44px;
+    flex: 1;
+    padding: 0 12px;
+    border: 1px solid #ccd2e3;
+    border-radius: 9px;
+    outline-color: #586bd6;
+}
+
+.test-input-row button {
+    min-height: 44px;
+    padding: 0 18px;
+    cursor: pointer;
+}
+
+.test-input-row button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.setup-note {
+    margin: 13px 0 0;
+    color: #78819d;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+code {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #f0f1f7;
+    font-family: Consolas, monospace;
+}
+
+@media (max-width: 560px) {
+    body {
+        padding: 20px 12px;
+    }
+
+    .test-header,
+    .test-card-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .connection-status {
+        max-width: 100%;
+        text-align: left;
+    }
+
+    .test-card {
+        padding: 16px;
+    }
+
+    .test-input-row {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}

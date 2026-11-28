@@ -168,14 +168,41 @@ loginForm.addEventListener("submit", async function (event) {
   submitButton.disabled = true;
 
   try {
-    const { error } = await window.supabaseClient.auth.signInWithPassword({
+    const { data, error } = await window.supabaseClient.auth.signInWithPassword({
       email,
       password
     });
 
     if (error) throw error;
 
-    window.location.href = "dashboard.html";
+    const user = data.user;
+    const { data: membership, error: membershipError } = await window.supabaseClient
+      .from("team_members")
+      .select("account_role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (membershipError) {
+      console.error("Không thể tải vai trò sau khi đăng nhập:", membershipError);
+      formFeedback.textContent = "Đăng nhập thành công nhưng không thể xác định vai trò tài khoản. Vui lòng thử lại.";
+      formFeedback.style.color = "#dc2626";
+      return;
+    }
+
+    const accountRole = String(membership?.account_role || user.app_metadata?.role || "")
+      .trim()
+      .toLowerCase();
+    try {
+      if (accountRole === "leader" || accountRole === "member") {
+        localStorage.setItem("mediatask_sidebar_role", accountRole);
+      } else {
+        localStorage.removeItem("mediatask_sidebar_role");
+      }
+    } catch (storageError) {
+      console.warn("Không thể lưu vai trò menu:", storageError);
+    }
+
+    window.location.href = accountRole === "member" ? "my-tasks.html" : "dashboard.html";
   } catch (error) {
     console.error("Đăng nhập thất bại:", error);
     formFeedback.textContent = getAuthErrorMessage(error, "login");

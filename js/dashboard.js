@@ -14,6 +14,7 @@ const DOM = {
     chatMessages: document.getElementById("chatMessages"),
     chatForm: document.getElementById("chatForm"),
     messageInput: document.getElementById("messageInput"),
+    chatSyncStatus: document.getElementById("chatSyncStatus"),
     sendButton: document.getElementById("sendButton"),
     quickActions: document.getElementById("quickActions"),
     noEventCard: document.querySelector(".no-event-card"),
@@ -21,7 +22,13 @@ const DOM = {
     createEventModal: document.getElementById("createEventModal"),
     createEventForm: document.getElementById("createEventForm"),
     newEventName: document.getElementById("newEventName"),
+    newEventStartDate: document.getElementById("newEventStartDate"),
+    newEventStartDatePicker: document.getElementById("newEventStartDatePicker"),
+    newEventEndDate: document.getElementById("newEventEndDate"),
+    newEventEndDatePicker: document.getElementById("newEventEndDatePicker"),
     newEventDescription: document.getElementById("newEventDescription"),
+    newEventAttachment: document.getElementById("newEventAttachment"),
+    newEventAttachmentName: document.getElementById("newEventAttachmentName"),
     createEventFeedback: document.getElementById("createEventFeedback"),
     submitCreateEvent: document.getElementById("submitCreateEvent"),
     closeCreateEventModal: document.getElementById("closeCreateEventModal"),
@@ -33,10 +40,119 @@ const DOM = {
     activeEventName: document.getElementById("activeEventName"),
     activeEventDates: document.getElementById("activeEventDates"),
     activeEventDesc: document.getElementById("activeEventDesc"),
+    activeEventAttachments: document.getElementById("activeEventAttachments"),
     activeEventTasksCount: document.getElementById("activeEventTasksCount"),
     activeEventStatus: document.getElementById("activeEventStatus"),
+    toggleActiveEventDetails: document.getElementById("toggleActiveEventDetails"),
     completeEventButton: document.getElementById("completeEventButton")
 };
+const INITIAL_DASHBOARD_CHAT_HTML = DOM.chatMessages?.innerHTML || "";
+
+const EVENT_ATTACHMENT_BUCKET = "event-attachments";
+const MAX_EVENT_ATTACHMENT_SIZE = 20 * 1024 * 1024;
+const EVENT_ATTACHMENT_EXTENSIONS = new Set(["pdf", "doc", "docx", "txt", "md"]);
+
+function parseEventDate(value) {
+    const input = String(value || "").trim();
+    if (!input) return "";
+
+    let year;
+    let month;
+    let day;
+    let match = /^(\d{4})[./\s-](\d{1,2})[./\s-](\d{1,2})$/.exec(input);
+    if (match) {
+        [, year, month, day] = match;
+    } else {
+        match = /^(\d{1,2})[./\s-](\d{1,2})[./\s-](\d{2}|\d{4})$/.exec(input);
+        if (!match) return null;
+        [, day, month, year] = match;
+        if (year.length === 2) {
+            const shortYear = Number(year);
+            year = String(shortYear < 50 ? 2000 + shortYear : 1900 + shortYear);
+        }
+    }
+
+    year = Number(year);
+    month = Number(month);
+    day = Number(day);
+    const date = new Date(year, month - 1, day);
+    if (year < 1000 ||
+        date.getFullYear() !== year ||
+        date.getMonth() !== month - 1 ||
+        date.getDate() !== day) {
+        return null;
+    }
+
+    return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function formatEventDateInput(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+}
+
+function autoFormatEventDateInput(input, event) {
+    const rawValue = input.value;
+    const wasAutoFormatted = input.dataset.autoDateMask === "true";
+    const previousValue = input.dataset.autoDateMaskValue || "";
+
+    if (/\s/.test(rawValue)) {
+        const values = rawValue.trim().split(/[\s./-]+/).filter(Boolean).slice(0, 3);
+        const parts = values.map((value, index) =>
+            index < 2 ? value.slice(-2).padStart(2, "0") : value.slice(0, 4)
+        );
+        let formatted = parts.join("/");
+        if (/\s$/.test(rawValue) && parts.length > 0 && parts.length < 3) {
+            formatted += "/";
+        }
+        input.value = formatted;
+        input.setSelectionRange(formatted.length, formatted.length);
+        input.dataset.autoDateMask = formatted.includes("/") ? "true" : "false";
+        input.dataset.autoDateMaskValue = formatted;
+        return;
+    }
+
+    if (event.inputType === "deleteContentBackward" &&
+        wasAutoFormatted &&
+        previousValue.endsWith("/") &&
+        rawValue === previousValue.slice(0, -1)) {
+        input.dataset.autoDateMask = "false";
+        input.dataset.autoDateMaskValue = rawValue;
+        return;
+    }
+
+    if (!wasAutoFormatted && /[./-]/.test(rawValue)) {
+        input.dataset.autoDateMask = "false";
+        input.dataset.autoDateMaskValue = rawValue;
+        return;
+    }
+
+    const cursor = input.selectionStart ?? rawValue.length;
+    const digitsBeforeCursor = (rawValue.slice(0, cursor).match(/\d/g) || []).length;
+    const digits = rawValue.replace(/\D/g, "").slice(0, 8);
+    let formatted = digits.slice(0, 2);
+    if (digits.length >= 2) {
+        formatted += `/${digits.slice(2, 4)}`;
+    }
+    if (digits.length >= 4) {
+        formatted += `/${digits.slice(4)}`;
+    }
+
+    if (formatted !== rawValue) {
+        input.value = formatted;
+        let nextCursor = digitsBeforeCursor;
+        if (digitsBeforeCursor >= 2 && formatted.length > digitsBeforeCursor) {
+            nextCursor += 1;
+        }
+        if (digitsBeforeCursor >= 4 && formatted.length > nextCursor) {
+            nextCursor += 1;
+        }
+        input.setSelectionRange(nextCursor, nextCursor);
+    }
+
+    input.dataset.autoDateMask = formatted.includes("/") ? "true" : "false";
+    input.dataset.autoDateMaskValue = formatted;
+}
 
 
 /* =========================================
@@ -52,6 +168,16 @@ const state = {
     activeEvent: null,
     pendingTimelinePlan: null
 };
+
+window.addEventListener("ai-conversations-deleted", event => {
+    const deletedIds = event.detail?.ids;
+    if (!Array.isArray(deletedIds) || !deletedIds.includes(state.conversationId)) return;
+
+    state.conversationId = null;
+    state.messages = [];
+    state.pendingTimelinePlan = null;
+    DOM.chatMessages.innerHTML = INITIAL_DASHBOARD_CHAT_HTML;
+});
 
 
 /* =========================================
@@ -90,10 +216,10 @@ async function loadUserInfo() {
    5. LOAD CHAT HISTORY
 ========================================= */
 
-async function loadChatHistory() {
+async function loadDashboardChatHistory() {
     try {
-        const conversations = window.GeminiService?.getSavedConversations() || [];
-        window.renderChatHistory?.(conversations);
+        const conversations = await window.loadChatHistory(state.currentUser);
+        window.GeminiService?.setSavedConversations(conversations);
     } catch (error) {
         console.error("Không thể tải lịch sử trò chuyện:", error);
     }
@@ -103,7 +229,7 @@ async function loadChatHistory() {
    6. OPEN CONVERSATION
 ========================================= */
 
-function openConversation(id) {
+async function openConversation(id) {
     try {
         const conversations = window.GeminiService?.getSavedConversations() || [];
         const conversation = conversations.find(c => c.id === id);
@@ -111,9 +237,40 @@ function openConversation(id) {
 
         state.conversationId = conversation.id;
         state.messages = conversation.messages || [];
+        const linkedEventId = conversation.activeEventId;
+
+        if (linkedEventId && window.supabaseClient) {
+            const { data: linkedEvent, error } = await window.supabaseClient
+                .from("events")
+                .select("event_id, event_label, event_category, category_note, n_tasks, first_on_air_date, last_on_air_date, is_completed, status")
+                .eq("event_id", linkedEventId)
+                .maybeSingle();
+            if (error) throw error;
+            // Ignore a slow response if another conversation was opened in the meantime.
+            if (state.conversationId !== conversation.id) return;
+
+            if (linkedEvent) {
+                state.activeEvent = linkedEvent;
+                window.GeminiService?.setActiveEventId(linkedEvent.event_id);
+                if (DOM.noEventCard) DOM.noEventCard.style.display = "none";
+                if (DOM.activeEventSelect) {
+                    let option = [...DOM.activeEventSelect.options]
+                        .find(item => item.value === linkedEvent.event_id);
+                    if (!option) {
+                        option = document.createElement("option");
+                        option.value = linkedEvent.event_id;
+                        DOM.activeEventSelect.appendChild(option);
+                    }
+                    option.textContent = `${linkedEvent.event_label} - ${linkedEvent.category_note || linkedEvent.event_category || linkedEvent.event_id}`;
+                    DOM.activeEventSelect.value = linkedEvent.event_id;
+                }
+                updateEventCardUI(linkedEvent);
+            }
+        }
         renderAllMessages();
     } catch (error) {
         console.error("Không thể mở cuộc trò chuyện:", error);
+        renderAllMessages();
     }
 }
 
@@ -411,21 +568,40 @@ async function sendMessage(message) {
         state.messages.push(aiMessage);
         renderMessage(aiMessage);
 
-        // Lưu cuộc trò chuyện vào bộ nhớ
+        // Lưu cuộc trò chuyện vào bộ nhớ và đồng bộ theo tài khoản.
         const firstUserMsg = state.messages.find(m => m.role === "user")?.content || "Cuộc trò chuyện";
         const title = firstUserMsg.length > 28 ? firstUserMsg.slice(0, 28) + "…" : firstUserMsg;
-        window.GeminiService.saveConversation({
+        const conversation = {
             id: state.conversationId,
             title: title,
             updatedAt: new Date().toISOString(),
+            activeEventId: state.activeEvent?.event_id || null,
             messages: state.messages.map(m => ({
                 role: m.role,
                 content: m.content
             }))
-        });
+        };
+        window.GeminiService.saveConversation(conversation);
 
-        // Cập nhật danh sách lịch sử chat trên Sidebar
-        await loadChatHistory();
+        try {
+            if (!state.currentUser?.id) {
+                throw new Error("Không xác định được tài khoản đang đăng nhập.");
+            }
+            await window.AIConversationStore.save(state.currentUser.id, conversation);
+            await loadDashboardChatHistory();
+            if (DOM.chatSyncStatus.dataset.state === "error") {
+                throw new Error(DOM.chatSyncStatus.textContent);
+            }
+            DOM.chatSyncStatus.textContent = "Lịch sử đã được đồng bộ với tài khoản.";
+            DOM.chatSyncStatus.dataset.state = "success";
+            DOM.chatSyncStatus.hidden = false;
+        } catch (saveError) {
+            console.error("Không thể đồng bộ lịch sử trò chuyện:", saveError);
+            DOM.chatSyncStatus.textContent = `Không thể đồng bộ lịch sử: ${saveError.message || "Lỗi Supabase."}`;
+            DOM.chatSyncStatus.dataset.state = "error";
+            DOM.chatSyncStatus.hidden = false;
+            window.renderChatHistory?.(window.GeminiService.getSavedConversations());
+        }
 
     } catch (error) {
         document.getElementById("typingIndicator")?.remove();
@@ -482,13 +658,18 @@ function initializeChatEvents() {
         event.preventDefault();
         sendMessage(DOM.messageInput.value);
         DOM.messageInput.value = "";
+        DOM.messageInput.style.height = "";
     });
 
     DOM.messageInput.addEventListener("keydown", event => {
-        if (event.key === "Enter" && !event.shiftKey) {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
             event.preventDefault();
             DOM.chatForm.requestSubmit();
         }
+    });
+    DOM.messageInput.addEventListener("input", () => {
+        DOM.messageInput.style.height = "auto";
+        DOM.messageInput.style.height = `${Math.min(DOM.messageInput.scrollHeight, 120)}px`;
     });
 }
 
@@ -539,16 +720,79 @@ function openCreateEventModal() {
     DOM.newEventName?.focus();
 }
 
+function resetCreateEventForm() {
+    DOM.createEventForm?.reset();
+    [DOM.newEventStartDate, DOM.newEventEndDate].forEach(input => {
+        if (!input) return;
+        delete input.dataset.autoDateMask;
+        delete input.dataset.autoDateMaskValue;
+    });
+    if (DOM.newEventAttachmentName) {
+        DOM.newEventAttachmentName.textContent = "Chưa chọn tệp";
+    }
+}
+
 function closeCreateEventModal() {
     if (!DOM.createEventModal || DOM.submitCreateEvent?.disabled) return;
     DOM.createEventModal.hidden = true;
-    DOM.createEventForm?.reset();
+    resetCreateEventForm();
     DOM.createEventFeedback.textContent = "";
     DOM.createEventFeedback.classList.remove("is-error");
     DOM.noEventCard?.focus();
 }
 
 function initializeCreateEventModal() {
+    [
+        [DOM.newEventStartDate, DOM.newEventStartDatePicker],
+        [DOM.newEventEndDate, DOM.newEventEndDatePicker]
+    ].forEach(([textInput, datePicker]) => {
+        if (!textInput || !datePicker) return;
+
+        const pickerButton = DOM.createEventForm.querySelector(
+            `[data-date-picker-for="${textInput.id}"]`
+        );
+        textInput.addEventListener("beforeinput", event => {
+            const replacingValue =
+                textInput.selectionStart === 0 &&
+                textInput.selectionEnd === textInput.value.length;
+            if (replacingValue || event.inputType === "insertFromPaste") {
+                textInput.dataset.autoDateMask = "false";
+            }
+        });
+        textInput.addEventListener("input", event => {
+            autoFormatEventDateInput(textInput, event);
+        });
+        pickerButton?.addEventListener("click", () => {
+            datePicker.value = parseEventDate(textInput.value) || "";
+            if (typeof datePicker.showPicker === "function") {
+                try {
+                    datePicker.showPicker();
+                    return;
+                } catch (error) {
+                    console.warn("Không thể mở bộ chọn ngày:", error);
+                }
+            }
+            datePicker.click();
+        });
+        datePicker.addEventListener("change", () => {
+            textInput.value = formatEventDateInput(datePicker.value);
+        });
+        textInput.addEventListener("blur", () => {
+            const parsedDate = parseEventDate(textInput.value);
+            if (parsedDate) {
+                textInput.value = formatEventDateInput(parsedDate);
+            }
+        });
+    });
+
+    DOM.newEventAttachment?.addEventListener("change", () => {
+        const file = DOM.newEventAttachment.files?.[0];
+        if (DOM.newEventAttachmentName) {
+            DOM.newEventAttachmentName.textContent =
+                file?.name || "Chưa chọn tệp";
+        }
+    });
+
     DOM.createEventForm?.addEventListener("submit", async event => {
         event.preventDefault();
         if (!canCreateEvent()) {
@@ -558,9 +802,53 @@ function initializeCreateEventModal() {
         }
         const eventName = DOM.newEventName.value.trim();
         const description = DOM.newEventDescription.value.trim();
+        const startDateInput = DOM.newEventStartDate.value.trim();
+        const endDateInput = DOM.newEventEndDate.value.trim();
+        const parsedStartDate = parseEventDate(startDateInput);
+        const parsedEndDate = parseEventDate(endDateInput);
+        const startDate = parsedStartDate || null;
+        const endDate = parsedEndDate || null;
+        const attachmentFile = DOM.newEventAttachment.files?.[0] || null;
         if (!eventName) {
             DOM.newEventName.focus();
             return;
+        }
+        if (startDateInput && !parsedStartDate) {
+            DOM.createEventFeedback.textContent =
+                "Ngày bắt đầu không hợp lệ. Hãy nhập ngày/tháng/năm, ví dụ 1/2/2026.";
+            DOM.createEventFeedback.classList.add("is-error");
+            DOM.newEventStartDate.focus();
+            return;
+        }
+        if (endDateInput && !parsedEndDate) {
+            DOM.createEventFeedback.textContent =
+                "Ngày kết thúc không hợp lệ. Hãy nhập ngày/tháng/năm, ví dụ 1/2/2026.";
+            DOM.createEventFeedback.classList.add("is-error");
+            DOM.newEventEndDate.focus();
+            return;
+        }
+        if (Boolean(startDate) !== Boolean(endDate)) {
+            DOM.createEventFeedback.textContent = "Hãy chọn cả ngày bắt đầu và ngày kết thúc.";
+            DOM.createEventFeedback.classList.add("is-error");
+            return;
+        }
+        if (startDate && endDate && startDate > endDate) {
+            DOM.createEventFeedback.textContent = "Ngày bắt đầu không thể sau ngày kết thúc.";
+            DOM.createEventFeedback.classList.add("is-error");
+            return;
+        }
+        if (attachmentFile) {
+            const extension = attachmentFile.name.split(".").pop().toLowerCase();
+            if (!EVENT_ATTACHMENT_EXTENSIONS.has(extension)) {
+                DOM.createEventFeedback.textContent = "Chỉ hỗ trợ tệp PDF, Word, TXT hoặc MD.";
+                DOM.createEventFeedback.classList.add("is-error");
+                return;
+            }
+            if (attachmentFile.size === 0 || attachmentFile.size > MAX_EVENT_ATTACHMENT_SIZE) {
+                DOM.createEventFeedback.textContent = "Tệp phải lớn hơn 0 byte và không được vượt quá 20 MB.";
+                DOM.createEventFeedback.classList.add("is-error");
+                return;
+            }
         }
 
         const client = window.supabaseClient;
@@ -580,6 +868,7 @@ function initializeCreateEventModal() {
         DOM.createEventFeedback.textContent = "";
         DOM.createEventFeedback.classList.remove("is-error");
 
+        let uploadedFilePath = "";
         try {
             if (!state.workspaceId) {
                 throw new Error("Không xác định được workspace hiện tại.");
@@ -601,18 +890,56 @@ function initializeCreateEventModal() {
                 event_category: null,
                 category_note: description || null,
                 n_tasks: 0,
-                first_on_air_date: null,
-                last_on_air_date: null,
+                first_on_air_date: startDate,
+                last_on_air_date: endDate,
                 is_completed: false,
                 workspace_id: state.workspaceId,
                 status: "draft"
             };
-            const { data: createdEvent, error: insertError } = await client
-                .from("events")
-                .insert(eventPayload)
-                .select("event_id, event_label, event_category, category_note, n_tasks, first_on_air_date, last_on_air_date, is_completed, status")
-                .single();
-            if (insertError) throw insertError;
+            let createdEvent;
+            if (attachmentFile) {
+                const safeFileName = attachmentFile.name
+                    .replace(/[\\/\u0000-\u001f]/g, "_")
+                    .slice(-160);
+                const storagePath =
+                    `${state.workspaceId}/${eventId}/${crypto.randomUUID()}-${safeFileName}`;
+                const { error: uploadError } = await client
+                    .storage
+                    .from(EVENT_ATTACHMENT_BUCKET)
+                    .upload(storagePath, attachmentFile, {
+                        cacheControl: "3600",
+                        contentType: attachmentFile.type || "application/octet-stream",
+                        upsert: false
+                    });
+                if (uploadError) throw uploadError;
+                uploadedFilePath = storagePath;
+
+                const { data, error: createError } = await client.rpc(
+                    "create_event_with_attachment",
+                    {
+                        p_event_id: eventId,
+                        p_event_label: eventName,
+                        p_category_note: description || null,
+                        p_first_on_air_date: startDate,
+                        p_last_on_air_date: endDate,
+                        p_file_name: attachmentFile.name,
+                        p_storage_path: storagePath,
+                        p_file_type: attachmentFile.type || "application/octet-stream",
+                        p_file_size: attachmentFile.size
+                    }
+                );
+                if (createError) throw createError;
+                createdEvent = data;
+                uploadedFilePath = "";
+            } else {
+                const { data, error: insertError } = await client
+                    .from("events")
+                    .insert(eventPayload)
+                    .select("event_id, event_label, event_category, category_note, n_tasks, first_on_air_date, last_on_air_date, is_completed, status")
+                    .single();
+                if (insertError) throw insertError;
+                createdEvent = data;
+            }
 
             window.GeminiService.eventsCache = null;
             window.GeminiService.setActiveEventId(createdEvent.event_id);
@@ -627,12 +954,26 @@ function initializeCreateEventModal() {
             `;
 
             DOM.createEventModal.hidden = true;
-            DOM.createEventForm.reset();
+            resetCreateEventForm();
             await initializeEventSelector();
             DOM.messageInput?.focus();
         } catch (error) {
             console.error("Không thể tạo sự kiện:", error);
-            DOM.createEventFeedback.textContent = `Không thể tạo sự kiện: ${error.message}`;
+            let message = `Không thể tạo sự kiện: ${error.message}`;
+            if (uploadedFilePath) {
+                try {
+                    const { error: cleanupError } = await client
+                        .storage
+                        .from(EVENT_ATTACHMENT_BUCKET)
+                        .remove([uploadedFilePath]);
+                    if (cleanupError) {
+                        message += ` Không thể dọn tệp tải lên tạm thời: ${cleanupError.message}`;
+                    }
+                } catch (cleanupError) {
+                    message += ` Không thể dọn tệp tải lên tạm thời: ${cleanupError.message}`;
+                }
+            }
+            DOM.createEventFeedback.textContent = message;
             DOM.createEventFeedback.classList.add("is-error");
         } finally {
             DOM.submitCreateEvent.disabled = false;
@@ -705,7 +1046,10 @@ function initializeKeyConfigButton() {
 
 function updateEventCardUI(event) {
     if (!event || !DOM.activeEventCard) return;
-    const isCompleted = event.is_completed === true;
+    const isCompleted = event.is_completed === true ||
+        String(event.status || "").toLowerCase() === "completed";
+    const isCurrentEvent = !isCompleted && String(event.status || "").toLowerCase() === "active";
+    DOM.activeEventCard.classList.toggle("is-not-current", !isCurrentEvent);
     const isLeader = canCreateEvent();
 
     if (DOM.activeEventName) {
@@ -739,7 +1083,52 @@ function updateEventCardUI(event) {
     }
 
     DOM.activeEventCard.style.display = "flex";
+    renderActiveEventAttachments(event);
     initializeIcons();
+}
+
+async function renderActiveEventAttachments(event) {
+    const container = DOM.activeEventAttachments;
+    if (!container) return;
+
+    container.replaceChildren();
+    container.hidden = true;
+    if (!event?.event_id || !window.supabaseClient) return;
+
+    try {
+        const { data: attachments, error } = await window.supabaseClient
+            .from("event_attachments")
+            .select("file_name, storage_path")
+            .eq("event_id", event.event_id)
+            .order("created_at", { ascending: false });
+        if (error) throw error;
+        if (state.activeEvent?.event_id !== event.event_id) return;
+
+        const links = await Promise.all((attachments || []).map(async attachment => {
+            const { data, error: signedUrlError } = await window.supabaseClient
+                .storage
+                .from(EVENT_ATTACHMENT_BUCKET)
+                .createSignedUrl(attachment.storage_path, 3600);
+            if (signedUrlError) throw signedUrlError;
+            if (!data?.signedUrl) {
+                throw new Error(`Không tạo được liên kết cho tệp ${attachment.file_name}.`);
+            }
+
+            const link = document.createElement("a");
+            link.className = "active-event-attachment";
+            link.href = data.signedUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = attachment.file_name;
+            return link;
+        }));
+
+        if (state.activeEvent?.event_id !== event.event_id) return;
+        container.replaceChildren(...links);
+        container.hidden = links.length === 0;
+    } catch (error) {
+        console.error("Không thể tải tệp đính kèm sự kiện:", error);
+    }
 }
 
 async function completeActiveEvent() {
@@ -851,7 +1240,7 @@ async function initializeDashboard() {
     await initializeEventSelector();
 
     // Nạp lịch sử trò chuyện đã lưu
-    await loadChatHistory();
+    await loadDashboardChatHistory();
     const conversationId = new URLSearchParams(location.search).get("conversation");
     if (conversationId) openConversation(conversationId);
 
@@ -861,6 +1250,13 @@ async function initializeDashboard() {
     initializeCreateEventModal();
     initializeFileUpload();
     initializeKeyConfigButton();
+    DOM.toggleActiveEventDetails?.addEventListener("click", () => {
+        const isExpanded = DOM.toggleActiveEventDetails.getAttribute("aria-expanded") === "true";
+        DOM.toggleActiveEventDetails.setAttribute("aria-expanded", String(!isExpanded));
+        DOM.toggleActiveEventDetails.textContent = isExpanded ? "Mở rộng" : "Rút gọn";
+        const details = document.getElementById("activeEventDetails");
+        if (details) details.hidden = isExpanded;
+    });
     DOM.completeEventButton?.addEventListener("click", completeActiveEvent);
     initializeIcons();
 }

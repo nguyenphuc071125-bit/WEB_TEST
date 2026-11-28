@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini API Test | AECPT</title>
+    <link rel="stylesheet" href="../styles/gemini-test.css">
+</head>
+<body>
+    <main class="test-page">
+        <header class="test-header">
+            <div>
+                <p class="eyebrow">AECPT · AI DIAGNOSTICS</p>
+                <h1>Kiểm thử Gemini</h1>
+                <p>Trang riêng để kiểm tra Gemini độc lập với trợ lý trong ứng dụng.</p>
+            </div>
+            <a href="task-list.html">Quay lại ứng dụng</a>
+        </header>
+
+        <section class="test-card" aria-labelledby="test-heading">
+            <div class="test-card-heading">
+                <div>
+                    <h2 id="test-heading">Gửi tin nhắn thử</h2>
+                    <p>Yêu cầu được gửi trực tiếp từ trình duyệt tới Gemini.</p>
+                </div>
+                <span class="connection-status" id="geminiTestStatus" role="status">Đang kiểm tra Gemini...</span>
+            </div>
+
+            <section class="test-key-config" aria-label="Cấu hình Gemini API key">
+                <label for="geminiTestApiKey">Gemini API key</label>
+                <div class="test-input-row">
+                    <input id="geminiTestApiKey" type="password" autocomplete="off"
+                           placeholder="Nhập API key của bạn">
+                    <button id="geminiTestSaveKey" type="button">Lưu key</button>
+                    <button id="geminiTestClearKey" type="button" class="secondary-button">Xóa</button>
+                </div>
+                <p>Key chỉ lưu trong tab hiện tại. Không đưa key vào mã nguồn hoặc chia sẻ trang test có key của bạn.</p>
+            </section>
+
+            <div class="test-conversation" id="geminiTestMessages" aria-live="polite">
+                <p class="conversation-empty">Phản hồi Gemini sẽ xuất hiện ở đây.</p>
+            </div>
+
+            <form class="test-form" id="geminiTestForm">
+                <label for="geminiTestInput">Tin nhắn</label>
+                <div class="test-input-row">
+                    <input id="geminiTestInput" name="message" maxlength="4000"
+                           placeholder="Ví dụ: Chào ACE, hãy giới thiệu ngắn gọn về mình."
+                           autocomplete="off" required disabled>
+                    <button id="geminiTestSend" type="submit" disabled>Gửi thử</button>
+                </div>
+            </form>
+
+            <p class="setup-note">
+                Trang này gọi Gemini trực tiếp từ trình duyệt; Supabase Edge Function không được sử dụng.
+            </p>
+        </section>
+    </main>
+
+    <script src="../js/gemini-api.js"></script>
+    <script src="../js/gemini-test.js"></script>
+</body>
+</html>

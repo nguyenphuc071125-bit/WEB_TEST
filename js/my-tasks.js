@@ -7,6 +7,9 @@ const PAGE_SIZE = 5;
 
 const state = {
     db: window.supabaseClient || null,
+    currentUser: null,
+    currentUserId: null,
+    accountRole: "",
     memberId: null,
     tasks: [],
     allTasks: [],
@@ -15,9 +18,15 @@ const state = {
     selectedTask: null,
     detailHistory: [],
     commentRequestId: 0,
+    commentRows: [],
+    selectedCommentMentions: [],
     status: "all",
     overdueOnly: false,
     isTeamLeader: false,
+    workspaceId: null,
+    workspaceMemberIds: new Set(),
+    workspaceMentionUsers: new Map(),
+    workspaceDepartments: new Map(),
     keyword: "",
     group: "",
     page: 1,
@@ -35,9 +44,6 @@ const el = {
     detailContent: document.getElementById("taskDetailContent"),
     progressModal: document.getElementById("updateProgressModal"),
     progressForm: document.getElementById("updateProgressForm"),
-    upcomingAlert: document.getElementById("upcomingTaskAlert"),
-    upcomingAlertSummary: document.getElementById("upcomingTaskAlertSummary"),
-    upcomingAlertList: document.getElementById("upcomingTaskAlertList"),
     teamUpcomingAlert: document.getElementById("teamUpcomingTaskAlert"),
     teamUpcomingAlertCount: document.getElementById("teamUpcomingTaskAlertCount"),
     teamUpcomingAlertList: document.getElementById("teamUpcomingTaskAlertList"),
@@ -53,6 +59,36 @@ function escapeHTML(value = "") {
         '"': "&quot;",
         "'": "&#039;"
     })[char]);
+}
+
+function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normalizeMentionDepartment(value) {
+    const rawValue = String(value || "").trim();
+    const normalized = rawValue
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[\s-]+/g, "_");
+    const labels = {
+        edit: "Edit",
+        editor: "Edit",
+        video_editor: "Edit",
+        design: "Design",
+        designer: "Design",
+        content: "Content",
+        content_writer: "Content",
+        content_creator: "Content",
+        tech: "Tech",
+        technician: "Tech",
+        technical: "Tech",
+        photo: "Photo",
+        photographer: "Photo",
+        photography: "Photo"
+    };
+    return labels[normalized] || rawValue;
 }
 
 function refreshIcons() {
@@ -112,65 +148,21 @@ function getUpcomingDays(task, now = new Date(), windowDays = state.deadlineWind
     return daysUntil >= 0 && daysUntil <= windowDays ? daysUntil : null;
 }
 
-function renderUpcomingTaskAlert() {
-    if (!el.upcomingAlert || !el.upcomingAlertList || !el.upcomingAlertSummary) return;
-
-    const upcomingTasks = state.tasks
-        .map(task => ({ task, daysUntil: getUpcomingDays(task) }))
-        .filter(item => item.daysUntil !== null)
-        .sort((a, b) => a.daysUntil - b.daysUntil ||
-            new Date(a.task.deadline) - new Date(b.task.deadline));
-
-    el.upcomingAlert.hidden = !state.isTeamLeader || upcomingTasks.length === 0;
-    if (!state.isTeamLeader || !upcomingTasks.length) return;
-
-    el.upcomingAlertSummary.textContent =
-        `Có ${upcomingTasks.length} công việc đến hạn trong ${state.deadlineWindowDays} ngày tới (tính cả hôm nay).`;
-    el.upcomingAlertList.innerHTML = upcomingTasks.map(({ task, daysUntil }) => {
-        const dueLabel = daysUntil === 0
-            ? "Đến hạn hôm nay"
-            : daysUntil === 1
-                ? "Đến hạn ngày mai"
-                : `Còn ${daysUntil} ngày`;
-        return `
-            <button type="button" class="upcoming-task-alert-item"
-                    data-open-task="${escapeHTML(task.id)}">
-                <span class="upcoming-task-alert-info">
-                    <strong>${escapeHTML(task.title || "Chưa có tiêu đề")}</strong>
-                    <small>${escapeHTML(task.group || "Chưa phân nhóm")}</small>
-                </span>
-                <span class="upcoming-task-alert-deadline">
-                    <strong>${dueLabel}</strong>
-                    <small>${escapeHTML(formatDate(task.deadline))}</small>
-                </span>
-            </button>
-        `;
-    }).join("");
-
-    refreshIcons();
-}
-
 function renderTeamUpcomingTaskAlert() {
     if (!el.teamUpcomingAlert || !el.teamUpcomingAlertList) return;
 
     el.teamUpcomingAlert.hidden = !state.isTeamLeader && !state.memberId;
     if (!state.isTeamLeader && !state.memberId) return;
 
-    const tasksForAccount = state.isTeamLeader
-        ? state.allTasks
-        : state.tasks;
-    const upcomingTasks = tasksForAccount
+    const upcomingTasks = state.tasks
         .filter(task => !task.isCancelled &&
-            task.assignments.some(assignment => state.isTeamLeader
-                ? assignment.member_id
-                : String(assignment.member_id) === String(state.memberId)))
+            task.assignments.some(assignment =>
+                String(assignment.member_id) === String(state.memberId)))
         .map(task => ({
             task,
             daysUntil: getUpcomingDays({
                 ...task,
-                status: state.isTeamLeader
-                    ? task.overallStatus || task.status
-                    : task.status
+                status: task.status
             })
         }))
         .filter(item => item.daysUntil !== null)
@@ -189,10 +181,8 @@ function renderTeamUpcomingTaskAlert() {
     }
 
     el.teamUpcomingAlertList.innerHTML = upcomingTasks.map(({ task }) => {
-        const assignmentsForAccount = state.isTeamLeader
-            ? task.assignments
-            : task.assignments.filter(assignment =>
-                String(assignment.member_id) === String(state.memberId));
+        const assignmentsForAccount = task.assignments.filter(assignment =>
+            String(assignment.member_id) === String(state.memberId));
         const groups = [...new Set(assignmentsForAccount
             .map(assignment => assignment.role)
             .filter(Boolean)
@@ -211,9 +201,7 @@ function renderTeamUpcomingTaskAlert() {
                 </span>
                 <span class="team-deadline-task-due">
                     <strong>${escapeHTML(formatDate(task.deadline))}</strong>
-                    <small>${escapeHTML(statusLabel(state.isTeamLeader
-                        ? task.overallStatus || task.status
-                        : task.status))}</small>
+                    <small>${escapeHTML(statusLabel(task.status))}</small>
                 </span>
             </button>
         `;
@@ -222,7 +210,7 @@ function renderTeamUpcomingTaskAlert() {
     refreshIcons();
 }
 
-function normalizeTask(task, assignments, attachments) {
+function normalizeTask(task, assignments, attachments, event = null) {
     const ownAssignments = assignments.filter(assignment =>
         String(assignment.member_id) === String(state.memberId)
     );
@@ -253,11 +241,12 @@ function normalizeTask(task, assignments, attachments) {
         workspaceId: task.workspace_id,
         taskNo: task.task_no,
         eventId: task.event_id,
+        eventLabel: event?.event_label || task.event_id || "",
+        eventType: event?.event_category || "",
         submissionLabel: task.submission_label || "",
         title: task.task_title || task.submission_label || task.task_id,
         group: roles.map(formatRoleLabel).join(", "),
         groupRoles: roles,
-        assigner: "",
         deadline,
         createdAt: "",
         priority: "",
@@ -365,37 +354,58 @@ async function loadMyTasks() {
     `;
 
     try {
+        const { data: sessionData, error: sessionError } = await state.db.auth.getSession();
+        if (sessionError) throw sessionError;
+        const user = sessionData.session?.user || null;
+        state.currentUser = user;
+        state.currentUserId = user?.id || null;
+
         const configuredMemberId =
             window.MY_TASKS_CONFIG?.memberId ||
             window.TASK_LIST_CONFIG?.memberId;
 
-        if (configuredMemberId) {
-            state.memberId = String(configuredMemberId);
-        } else {
-            const { data, error } = await state.db.auth.getSession();
-            if (error) throw error;
+        const membershipQuery = user
+            ? state.db.from("team_members")
+                .select("member_id, account_role, workspace_id")
+                .eq("user_id", user.id)
+                .maybeSingle()
+            : configuredMemberId
+                ? state.db.from("team_members")
+                    .select("member_id, account_role, workspace_id")
+                    .eq("member_id", configuredMemberId)
+                    .maybeSingle()
+                : Promise.resolve({ data: null, error: null });
+        const { data: membership, error: membershipError } = await membershipQuery;
+        if (membershipError) throw membershipError;
 
-            const user = data.session?.user;
-            if (!user) {
-                state.memberId = null;
-            } else {
-                const { data: membership, error: membershipError } = await state.db
-                    .from("team_members")
-                    .select("member_id, account_role")
-                    .eq("user_id", user.id)
-                    .maybeSingle();
-
-                if (membershipError) throw membershipError;
-
-                const accountRole = String(membership?.account_role || user.app_metadata?.role || "")
-                    .trim()
-                    .toLocaleLowerCase("vi");
-                state.isTeamLeader = ["leader", "team_leader", "trưởng nhóm"].includes(accountRole);
-                state.memberId = membership?.member_id ||
-                    user.user_metadata?.member_id ||
-                    user.app_metadata?.member_id ||
-                    null;
-            }
+        state.accountRole = String(membership?.account_role || user?.app_metadata?.role || "")
+            .trim()
+            .toLocaleLowerCase("vi");
+        state.isTeamLeader = ["leader", "team_leader", "trưởng nhóm"].includes(state.accountRole);
+        state.workspaceId = membership?.workspace_id ||
+            user?.app_metadata?.workspace_id ||
+            null;
+        state.memberId = configuredMemberId
+            ? String(configuredMemberId)
+            : membership?.member_id ||
+                user?.user_metadata?.member_id ||
+                user?.app_metadata?.member_id ||
+                null;
+        if (state.workspaceId) {
+            const { data: workspaceMembers, error: workspaceMembersError } = await state.db
+                .from("team_members")
+                .select("member_id, user_id, account_role")
+                .eq("workspace_id", state.workspaceId);
+            if (workspaceMembersError) throw workspaceMembersError;
+            state.workspaceMemberIds = new Set((workspaceMembers || [])
+                .filter(member => member.member_id != null)
+                .map(member => String(member.member_id)));
+            state.workspaceMentionUsers = new Map((workspaceMembers || [])
+                .filter(member => member.member_id != null && member.user_id != null)
+                .map(member => [String(member.member_id), {
+                    id: member.user_id,
+                    role: member.account_role || "member"
+                }]));
         }
 
         if (!state.memberId && !state.isTeamLeader) {
@@ -414,10 +424,10 @@ async function loadMyTasks() {
                 .select("task_id, role, assignment_state, member_id, is_done"),
             state.db
                 .from("events")
-                .select("event_id, is_completed"),
+                .select("event_id, event_label, event_category, is_completed"),
             state.db
                 .from("members")
-                .select("member_id, member_label, email")
+                .select("member_id, member_label, email, member_roles(role)")
         ]);
 
         if (assignmentsResult.error) throw assignmentsResult.error;
@@ -428,12 +438,32 @@ async function loadMyTasks() {
             String(member.member_id),
             { name: member.member_label || String(member.member_id), email: member.email || "" }
         ]));
+        state.workspaceDepartments = new Map();
+        (membersResult.data || []).forEach(member => {
+            const memberId = String(member.member_id || "");
+            if (!state.workspaceMemberIds.has(memberId)) return;
+            const roles = Array.isArray(member.member_roles) ? member.member_roles : [];
+            roles.forEach(memberRole => {
+                const department = normalizeMentionDepartment(memberRole.role);
+                if (!department) return;
+                const key = department.toLocaleLowerCase("vi");
+                const currentDepartment = state.workspaceDepartments.get(key) || {
+                    name: department,
+                    memberIds: new Set()
+                };
+                currentDepartment.memberIds.add(memberId);
+                state.workspaceDepartments.set(key, currentDepartment);
+            });
+        });
 
         const activeEventIds = new Set(
             (eventsResult.data || [])
                 .filter(event => event.is_completed !== true)
                 .map(event => String(event.event_id))
         );
+        const eventsById = new Map((eventsResult.data || []).map(event => [
+            String(event.event_id), event
+        ]));
 
         const assignmentsByTask = new Map();
         (assignmentsResult.data || []).forEach(assignment => {
@@ -507,7 +537,8 @@ async function loadMyTasks() {
         state.allTasks = activeEventTasks.map(task => normalizeTask(
                 task,
                 assignmentsByTask.get(task.task_id) || [],
-                attachmentsByTask.get(task.task_id) || []
+                attachmentsByTask.get(task.task_id) || [],
+                eventsById.get(String(task.event_id))
             ));
         resolveTaskDependencies(state.allTasks);
         state.tasks = state.allTasks.filter(task => !task.isCancelled && taskIds.some(taskId =>
@@ -572,7 +603,6 @@ function updateStatistics(summary) {
     const overdueCount = state.tasks.filter(task => getOverdueDays(task) > 0).length;
     document.getElementById("overdueTasksCount").textContent = overdueCount;
     document.getElementById("overdueTasksTabCount").textContent = overdueCount;
-    renderUpcomingTaskAlert();
     renderTeamUpcomingTaskAlert();
 }
 
@@ -613,8 +643,7 @@ function applyFilters() {
         const matchesKeyword =
             !keyword ||
             task.title.toLocaleLowerCase("vi").includes(keyword) ||
-            task.group.toLocaleLowerCase("vi").includes(keyword) ||
-            task.assigner.toLocaleLowerCase("vi").includes(keyword);
+            task.group.toLocaleLowerCase("vi").includes(keyword);
 
         const matchesStatus =
             state.status === "all" ||
@@ -666,7 +695,7 @@ function renderTaskTable() {
     if (!pageTasks.length) {
         el.tableBody.innerHTML = `
             <tr>
-                <td colspan="7" class="table-message">
+            <td colspan="7" class="table-message">
                     Không có công việc phù hợp.
                 </td>
             </tr>
@@ -687,7 +716,10 @@ function renderTaskTable() {
                     </span>
                 </td>
 
-                <td>${escapeHTML(task.assigner || "—")}</td>
+                <td class="event-type-cell" title="${escapeHTML([task.eventLabel, task.eventType].filter(Boolean).join(" · "))}">
+                    <strong>${escapeHTML(task.eventLabel || "—")}</strong>
+                    ${task.eventType ? `<small>${escapeHTML(task.eventType)}</small>` : ""}
+                </td>
 
                 <td>
                     <span class="deadline-cell">
@@ -880,6 +912,10 @@ function renderMyTaskComments(comments = []) {
                 timeStyle: "short"
             }).format(createdAt);
         const replies = repliesByParent.get(String(comment.comment_id)) || [];
+        const canDelete = !comment.is_deleted && (
+            state.isTeamLeader ||
+            (state.currentUserId && String(comment.user_id) === String(state.currentUserId))
+        );
 
         return `
             <article class="comment-item${comment.is_deleted ? " is-deleted" : ""}">
@@ -887,9 +923,17 @@ function renderMyTaskComments(comments = []) {
                 <div class="comment-main">
                     <div class="comment-heading">
                         <strong>${escapeHTML(authorName)}</strong>
-                        <time datetime="${escapeHTML(comment.created_at || "")}">${escapeHTML(timestamp)}</time>
+                        <span class="comment-actions">
+                            <time datetime="${escapeHTML(comment.created_at || "")}">${escapeHTML(timestamp)}</time>
+                            ${canDelete ? `
+                                <button type="button" class="comment-delete-button"
+                                    data-delete-my-task-comment="${escapeHTML(comment.comment_id)}"
+                                    aria-label="Xóa bình luận" title="Xóa bình luận">
+                                    <i data-lucide="trash-2"></i>
+                                </button>` : ""}
+                        </span>
                     </div>
-                    <p>${comment.is_deleted ? "Bình luận đã bị xóa." : escapeHTML(comment.content)}</p>
+                    <p>${comment.is_deleted ? "Bình luận đã bị xóa." : renderCommentText(comment)}</p>
                     ${replies.length
                         ? `<div class="my-task-comment-replies">${replies.map(renderComment).join("")}</div>`
                         : ""}
@@ -901,6 +945,165 @@ function renderMyTaskComments(comments = []) {
         !comment.parent_id || !commentsById.has(String(comment.parent_id))
     );
     list.innerHTML = roots.map(renderComment).join("");
+    refreshIcons();
+}
+
+function canCommentOnMyTask(task) {
+    if (!state.currentUserId || !task?.workspaceId || !state.workspaceId ||
+        String(task.workspaceId) !== String(state.workspaceId)) return false;
+    if (state.isTeamLeader) return true;
+    if (!state.memberId) return false;
+
+    const memberId = String(state.memberId);
+    return (task.assignments || []).some(assignment => {
+        const department = normalizeMentionDepartment(assignment.role).toLocaleLowerCase("vi");
+        return state.workspaceDepartments.get(department)?.memberIds.has(memberId) === true;
+    });
+}
+
+function renderCommentText(comment) {
+    const content = String(comment.content || "");
+    const names = [...new Set((Array.isArray(comment.mentions) ? comment.mentions : [])
+        .map(mention => String(mention?.tag || mention?.name || "")
+            .replace(/^@/, "")
+            .trim())
+        .filter(Boolean))]
+        .sort((a, b) => b.length - a.length);
+    if (!names.length) return escapeHTML(content);
+
+    const mentionPattern = new RegExp(
+        `@(${names.map(escapeRegExp).join("|")})(?=$|[\\s.,!?;:])`,
+        "giu"
+    );
+    let rendered = "";
+    let lastIndex = 0;
+    let match;
+    while ((match = mentionPattern.exec(content))) {
+        rendered += escapeHTML(content.slice(lastIndex, match.index));
+        rendered += `<span class="comment-mention">@${escapeHTML(match[1])}</span>`;
+        lastIndex = mentionPattern.lastIndex;
+    }
+    return rendered + escapeHTML(content.slice(lastIndex));
+}
+
+function getTaskMentionCandidates() {
+    const workspaceMemberIds = [...state.workspaceMemberIds];
+    const candidates = workspaceMemberIds.length
+        ? [{
+            key: "all",
+            token: "all",
+            category: "all",
+            description: `Tất cả thành viên · ${workspaceMemberIds.length}`,
+            memberIds: workspaceMemberIds
+        }]
+        : [];
+
+    state.workspaceDepartments.forEach((department, key) => {
+        const memberIds = [...department.memberIds];
+        candidates.push({
+            key: `department:${key}`,
+            token: department.name,
+            category: "department",
+            description: `Ban ${department.name} · ${memberIds.length}`,
+            memberIds
+        });
+    });
+
+    workspaceMemberIds.forEach(memberId => {
+        if (String(memberId) === String(state.memberId)) return;
+        const contact = state.memberContacts.get(memberId);
+        const name = contact?.name || memberId;
+        candidates.push({
+            key: `member:${memberId}`,
+            token: name,
+            category: "member",
+            description: "Thành viên",
+            memberIds: [memberId]
+        });
+    });
+    return candidates;
+}
+
+function updateCommentMentionSuggestions(input) {
+    const composer = input.closest(".comment-composer");
+    const suggestions = composer?.querySelector(".comment-mention-suggestions");
+    if (!suggestions) return;
+
+    const cursor = input.selectionStart ?? input.value.length;
+    const textBeforeCursor = input.value.slice(0, cursor);
+    const match = /(^|\s)@([^\s@]*)$/u.exec(textBeforeCursor);
+    if (!match) {
+        suggestions.hidden = true;
+        return;
+    }
+
+    const query = match[2].toLocaleLowerCase("vi");
+    const candidates = getTaskMentionCandidates()
+        .filter(candidate =>
+            candidate.token.toLocaleLowerCase("vi").includes(query) ||
+            candidate.description.toLocaleLowerCase("vi").includes(query));
+    const queryStart = cursor - match[0].length + match[1].length;
+    const groups = [
+        { category: "all", label: "All" },
+        { category: "department", label: "Ban" },
+        { category: "member", label: "Thành viên" }
+    ];
+    suggestions.innerHTML = groups.map(group => {
+        const groupCandidates = candidates
+            .filter(candidate => candidate.category === group.category)
+            .sort((a, b) => a.token.localeCompare(b.token, "vi", { sensitivity: "base" }));
+        if (!groupCandidates.length) return "";
+        return `
+            <div class="comment-mention-group" role="group" aria-label="${group.label}">
+                <div class="comment-mention-group-label">${group.label}</div>
+                ${groupCandidates.map(candidate => `
+                    <button type="button" class="comment-mention-suggestion" role="option"
+                            data-mention-candidate="${escapeHTML(candidate.key)}"
+                            data-query-start="${queryStart}"
+                            data-query-end="${cursor}">
+                        <strong>@${escapeHTML(candidate.token)}</strong>
+                        <small>${escapeHTML(candidate.description)}</small>
+                    </button>
+                `).join("")}
+            </div>
+        `;
+    }).join("");
+    suggestions.hidden = candidates.length === 0;
+}
+
+function insertCommentMention(suggestion) {
+    const composer = suggestion.closest(".comment-composer");
+    const input = composer?.querySelector("#myTaskCommentInput");
+    const suggestions = composer?.querySelector(".comment-mention-suggestions");
+    const candidate = getTaskMentionCandidates()
+        .find(item => item.key === suggestion.dataset.mentionCandidate);
+    if (!input || !suggestions || !candidate) return;
+
+    const start = Number(suggestion.dataset.queryStart);
+    const end = Number(suggestion.dataset.queryEnd);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+        start < 0 || end < start || end > input.value.length ||
+        !/^@[^\s@]*$/u.test(input.value.slice(start, end))) return;
+    const token = `@${candidate.token}`;
+    const insertion = `${token} `;
+    input.value = `${input.value.slice(0, start)}${insertion}${input.value.slice(end)}`;
+    const nextCursor = start + insertion.length;
+    input.setSelectionRange(nextCursor, nextCursor);
+    input.focus();
+
+    state.selectedCommentMentions = state.selectedCommentMentions
+        .filter(mention => input.value.includes(mention.token));
+    if (!state.selectedCommentMentions.some(mention =>
+        mention.key === candidate.key && mention.token === token)) {
+        state.selectedCommentMentions.push({
+            key: candidate.key,
+            label: candidate.token,
+            category: candidate.category,
+            memberIds: candidate.memberIds,
+            token
+        });
+    }
+    suggestions.hidden = true;
 }
 
 async function loadMyTaskComments(task) {
@@ -909,13 +1112,14 @@ async function loadMyTaskComments(task) {
     const status = document.getElementById("myTaskCommentStatus");
     if (!list) return;
 
+    state.commentRows = [];
     list.innerHTML = '<p class="comment-empty">Đang tải bình luận...</p>';
     status.hidden = true;
     status.textContent = "";
 
     const { data, error } = await state.db
         .from("task_comments")
-        .select("comment_id, parent_id, user_id, author_name, author_role, content, is_deleted, created_at")
+        .select("comment_id, parent_id, user_id, author_name, author_role, content, mentions, is_deleted, created_at")
         .eq("task_id", task.id)
         .eq("workspace_id", task.workspaceId)
         .order("created_at", { ascending: true });
@@ -932,7 +1136,134 @@ async function loadMyTaskComments(task) {
 
     status.textContent = "";
     status.classList.remove("is-error");
-    renderMyTaskComments(data || []);
+    state.commentRows = data || [];
+    renderMyTaskComments(state.commentRows);
+}
+
+async function deleteMyTaskComment(commentId, button) {
+    const task = state.selectedTask;
+    const comment = state.commentRows.find(row =>
+        String(row.comment_id) === String(commentId)
+    );
+    const isAuthor = comment &&
+        String(comment.user_id) === String(state.currentUserId);
+    if (!task || !comment || comment.is_deleted ||
+        (!state.isTeamLeader && !isAuthor)) return;
+    if (!window.confirm("Bạn có chắc muốn xóa bình luận này không?")) return;
+
+    const status = document.getElementById("myTaskCommentStatus");
+    button.disabled = true;
+    if (status) {
+        status.textContent = "Đang xóa bình luận...";
+        status.hidden = false;
+        status.classList.remove("is-error");
+    }
+
+    try {
+        let deleteQuery = state.db
+            .from("task_comments")
+            .delete()
+            .eq("comment_id", commentId)
+            .eq("task_id", task.id)
+            .eq("workspace_id", task.workspaceId);
+        if (!state.isTeamLeader) {
+            deleteQuery = deleteQuery.eq("user_id", state.currentUserId);
+        }
+        const { data, error } = await deleteQuery.select("comment_id");
+        if (error) throw error;
+        if (!data?.length) {
+            throw new Error("Không thể xóa bình luận này. Kiểm tra quyền truy cập.");
+        }
+
+        await loadMyTaskComments(task);
+        if (state.selectedTask === task && status) {
+            status.textContent = "Đã xóa bình luận.";
+            status.hidden = false;
+            status.classList.remove("is-error");
+        }
+    } catch (error) {
+        console.error("Không thể xóa bình luận của công việc:", error);
+        if (state.selectedTask === task && status) {
+            status.textContent = `Không thể xóa bình luận: ${error.message}`;
+            status.hidden = false;
+            status.classList.add("is-error");
+        }
+    } finally {
+        if (button.isConnected) button.disabled = false;
+    }
+}
+
+async function submitMyTaskComment(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const task = state.selectedTask;
+    const input = form.querySelector("#myTaskCommentInput");
+    const submitButton = form.querySelector("button[type='submit']");
+    const status = document.getElementById("myTaskCommentStatus");
+    const content = input?.value.trim();
+    if (!task || !state.currentUserId || !content) return;
+    if (!canCommentOnMyTask(task)) {
+        if (status) {
+            status.textContent = "Bạn chỉ có thể bình luận công việc thuộc ban của mình.";
+            status.hidden = false;
+            status.classList.add("is-error");
+        }
+        return;
+    }
+
+    submitButton.disabled = true;
+    if (status) {
+        status.textContent = "Đang gửi bình luận...";
+        status.hidden = false;
+        status.classList.remove("is-error");
+    }
+
+    const mentions = [...new Map(state.selectedCommentMentions
+        .filter(mention => content.includes(mention.token))
+        .flatMap(mention => mention.category === "all"
+            ? [[`all:${mention.token}`, { type: "all", tag: mention.label }]]
+            : mention.memberIds.flatMap(memberId => {
+                const recipient = state.workspaceMentionUsers.get(String(memberId));
+                if (!recipient) return [];
+                const contact = state.memberContacts.get(String(memberId));
+                const entry = {
+                    type: "user",
+                    id: recipient.id,
+                    name: contact?.name || mention.label,
+                    email: contact?.email || "",
+                    role: recipient.role,
+                    tag: mention.label
+                };
+                return [[`${recipient.id}:${mention.token.toLocaleLowerCase("vi")}`, entry]];
+            }))).values()];
+
+    try {
+        const { error } = await state.db.rpc("aecpt_create_comment", {
+            p_task_id: task.id,
+            p_parent_id: null,
+            p_content: content,
+            p_mentions: mentions
+        });
+        if (error) throw error;
+
+        input.value = "";
+        state.selectedCommentMentions = [];
+        const suggestions = form.closest(".comment-composer")
+            ?.querySelector(".comment-mention-suggestions");
+        if (suggestions) suggestions.hidden = true;
+        await loadMyTaskComments(task);
+    } catch (error) {
+        console.error("Không thể gửi bình luận của công việc:", error);
+        if (state.selectedTask === task && status) {
+            status.textContent = `Không thể gửi bình luận: ${error.message}`;
+            status.hidden = false;
+            status.classList.add("is-error");
+        }
+    } finally {
+        if (state.selectedTask === task && submitButton.isConnected) {
+            submitButton.disabled = false;
+        }
+    }
 }
 
 /* ==========================================
@@ -940,6 +1271,7 @@ async function loadMyTaskComments(task) {
 ========================================== */
 
 function renderTaskDetail(task) {
+    state.selectedCommentMentions = [];
     const hasAssignment = task.assignments.some(assignment =>
         String(assignment.member_id) === String(state.memberId)
     );
@@ -1072,18 +1404,32 @@ function renderTaskDetail(task) {
                 </div>
                 <p class="submission-link-message" id="submissionLinkMessage"
                    role="status" aria-live="polite"></p>
-                <p class="submission-link-hint">Link được lưu trong danh sách tệp đính kèm của công việc; hệ thống không tải tệp lên.</p>
             </form>
         </section>` : ""}
         <section class="detail-section task-comments-section">
             <div class="section-heading">
-                <h3>Bình luận</h3>
+                <h3><i data-lucide="message-circle" aria-hidden="true"></i> Bình luận</h3>
                 <span id="myTaskCommentCount">0</span>
             </div>
             <p class="comment-status" id="myTaskCommentStatus" role="status" hidden></p>
             <div class="comment-list" id="myTaskCommentList">
                 <p class="comment-empty">Đang tải bình luận...</p>
             </div>
+            ${canCommentOnMyTask(task) ? `
+                <div class="comment-composer">
+                    <form class="comment-form" id="myTaskCommentForm">
+                        <input type="text" id="myTaskCommentInput" maxlength="5000"
+                               placeholder="Viết bình luận... Dùng @ để tag" aria-label="Viết bình luận" required>
+                        <button type="submit" aria-label="Gửi bình luận">
+                            <i data-lucide="send"></i>
+                        </button>
+                    </form>
+                    <div class="comment-mention-suggestions" role="listbox"
+                         aria-label="Thành viên để tag" hidden></div>
+                </div>
+            ` : state.currentUserId ? `
+                <p class="comment-permission-note">Bạn chỉ có thể bình luận công việc thuộc ban của mình.</p>
+            ` : ""}
         </section>
     `;
 
@@ -1107,6 +1453,12 @@ function renderTaskDetail(task) {
     document.querySelector(".task-detail-footer").hidden = !hasAssignment;
 
     refreshIcons();
+    const commentInput = document.getElementById("myTaskCommentInput");
+    commentInput?.addEventListener("input", () => {
+        state.selectedCommentMentions = state.selectedCommentMentions
+            .filter(mention => commentInput.value.includes(mention.token));
+        updateCommentMentionSuggestions(commentInput);
+    });
 }
 
 function getSafeSubmissionUrl(value) {
@@ -1399,7 +1751,34 @@ async function updateTaskStatus(status) {
    EVENT: OPEN AND CLOSE POPUPS
 ========================================== */
 
+document.addEventListener("mousedown", event => {
+    if (event.target.closest(".comment-mention-suggestion")) {
+        event.preventDefault();
+    }
+});
+
 document.addEventListener("click", event => {
+    const mentionSuggestion = event.target.closest("[data-mention-candidate]");
+    if (mentionSuggestion) {
+        insertCommentMention(mentionSuggestion);
+        return;
+    }
+    const deleteCommentButton = event.target.closest("[data-delete-my-task-comment]");
+    if (deleteCommentButton) {
+        deleteMyTaskComment(
+            deleteCommentButton.dataset.deleteMyTaskComment,
+            deleteCommentButton
+        );
+        return;
+    }
+
+    document.querySelectorAll(".comment-mention-suggestions:not([hidden])")
+        .forEach(suggestions => {
+            if (!suggestions.closest(".comment-composer")?.contains(event.target)) {
+                suggestions.hidden = true;
+            }
+        });
+
     const backButton = event.target.closest("[data-back-task]");
     if (backButton) {
         goBackToPreviousTask();
@@ -1446,7 +1825,9 @@ document.addEventListener("click", event => {
 });
 
 document.addEventListener("submit", event => {
-    if (event.target.id === "submissionLinkForm") {
+    if (event.target.id === "myTaskCommentForm") {
+        submitMyTaskComment(event);
+    } else if (event.target.id === "submissionLinkForm") {
         saveTaskSubmissionLink(event).catch(error => {
             console.error("Lỗi lưu link bài làm:", error);
             alert(`Không thể lưu link bài làm: ${error.message}`);
@@ -1579,7 +1960,6 @@ el.teamUpcomingDays?.addEventListener("change", event => {
         return;
     }
     state.deadlineWindowDays = days;
-    renderUpcomingTaskAlert();
     renderTeamUpcomingTaskAlert();
 });
 

@@ -204,12 +204,10 @@
                 </label>
             </div>
 
-            <label class="calendar-filter-field" for="calendarEventFilter">
-                <span>Sự kiện</span>
-                <select id="calendarEventFilter">
-                    <option value="">Tất cả sự kiện</option>
-                </select>
-            </label>
+            <div class="calendar-filter-field calendar-current-event">
+                <span>Sự kiện đang diễn ra</span>
+                <strong class="calendar-current-event-value" id="calendarCurrentEvent">Đang tải...</strong>
+            </div>
 
         </section>
 
@@ -737,32 +735,6 @@
 
                 </section>
 
-
-                <!-- GHI CHÚ -->
-
-                <section class="calendar-detail-section">
-
-                    <h4>Ghi chú sự kiện</h4>
-
-                    <p id="calendarDetailNote">
-                        <!-- Chỉ hiển thị khi có dữ liệu phù hợp -->
-                    </p>
-
-                </section>
-
-
-                <!-- THÔNG BÁO QUYỀN -->
-
-                <div class="detail-permission-note">
-
-                    <i data-lucide="lock"></i>
-
-                    <span>
-                        Thông tin nhóm và lịch thực hiện là thông tin
-                        được giao cho bạn.
-                    </span>
-
-                </div>
 
             </div>
 

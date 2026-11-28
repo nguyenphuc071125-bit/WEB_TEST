@@ -14,7 +14,7 @@
     <!-- Menu điều hướng -->
     <nav class="sidebar-menu">
 
-        <a href="dashboard.html" class="menu-item" data-page="dashboard">
+        <a href="dashboard.html" class="menu-item" data-page="dashboard" hidden>
             <i data-lucide="house"></i>
             <span>Trang chủ</span>
         </a>
@@ -48,7 +48,18 @@
 
     <!-- Lịch sử trò chuyện với AI -->
     <div class="chat-history" id="chatHistorySection" hidden>
-        <p class="section-label">LỊCH SỬ TRÒ CHUYỆN</p>
+        <div class="chat-history-header">
+            <button class="chat-history-toggle" id="chatHistoryToggle" type="button"
+                    aria-controls="chatHistoryList" aria-expanded="true">
+                <span class="section-label">LỊCH SỬ TRÒ CHUYỆN</span>
+                <i data-lucide="chevron-up"></i>
+            </button>
+            <button class="chat-history-clear" id="chatHistoryClear" type="button"
+                    aria-label="Xóa toàn bộ lịch sử chat trang chủ" title="Xóa toàn bộ lịch sử"
+                    hidden>
+                <i data-lucide="trash-2"></i>
+            </button>
+        </div>
         <div class="chat-history-list" id="chatHistoryList"></div>
     </div>
 
@@ -158,20 +169,31 @@
 
         <section class="ace-chatbot-history" id="aceChatbotHistory"
                  aria-label="Lịch sử trò chuyện" hidden>
-            <h2>Lịch sử trò chuyện</h2>
+            <header class="ace-chatbot-history-header">
+                <h2>Lịch sử trò chuyện</h2>
+                <button class="ace-chatbot-history-clear" id="aceChatbotClearHistory"
+                        type="button" aria-label="Xóa toàn bộ lịch sử ACE"
+                        title="Xóa toàn bộ lịch sử" hidden>
+                    <i data-lucide="trash-2"></i>
+                </button>
+            </header>
             <div class="ace-chatbot-history-empty" id="aceChatbotHistoryEmpty">
                 <span class="ace-chatbot-history-icon"><i data-lucide="messages-square"></i></span>
                 <strong>Chưa có lịch sử chat</strong>
-                <p>Bảng hiện tại chỉ lưu trạng thái chatbot, chưa lưu nội dung hội thoại.</p>
+                <p>Lịch sử được đồng bộ theo tài khoản đang đăng nhập.</p>
             </div>
+            <div class="ace-chatbot-history-list" id="aceChatbotHistoryList"></div>
         </section>
 
         <p class="ace-chatbot-status-message" id="aceChatbotStatus"
-           role="status" aria-live="polite" hidden></p>
-        <!-- Tích hợp AI tại submit handler của form này trong js/sidebar.js: gửi input qua backend (không để API key ở frontend), rồi hiển thị phản hồi trong #aceChatbotMessages. -->
+           role="status" aria-live="polite" hidden>
+            <span id="aceChatbotStatusText"></span>
+            <a id="aceChatbotKeySetupLink" href="gemini-test.html" hidden>Thiết lập Gemini API key</a>
+        </p>
         <form class="ace-chatbot-composer" id="aceChatbotForm">
-            <input type="text" id="aceChatbotInput" aria-label="Nhắn tin cho ACE"
-                   placeholder="Nhắn tin cho ACE..." autocomplete="off" disabled>
+            <textarea id="aceChatbotInput" rows="1" maxlength="4000"
+                      aria-label="Nhắn tin cho ACE"
+                      placeholder="Nhắn tin cho ACE..." autocomplete="off" disabled></textarea>
             <button type="submit" id="aceChatbotSendButton"
                     aria-label="Gửi tin nhắn" title="Gửi tin nhắn" disabled>
                 <i data-lucide="send"></i>

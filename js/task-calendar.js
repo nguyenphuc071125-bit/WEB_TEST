@@ -23,7 +23,6 @@
         period: "all",
         customDateFrom: "",
         customDateTo: "",
-        eventId: "",
         selectedTaskId: null,
         currentUserId: null,
         currentMemberId: CONFIG.memberId,
@@ -55,7 +54,7 @@
         customDateRange: $("#calendarCustomDateRange"),
         dateFrom: $("#calendarDateFrom"),
         dateTo: $("#calendarDateTo"),
-        eventFilter: $("#calendarEventFilter"),
+        currentEvent: $("#calendarCurrentEvent"),
 
         monthView: $("#monthView"),
         weekView: $("#weekView"),
@@ -99,7 +98,6 @@
         detailDeadline: $("#calendarDetailDeadline"),
         detailOnAir: $("#calendarDetailOnAir"),
         detailDuration: $("#calendarDetailDuration"),
-        detailNote: $("#calendarDetailNote"),
         closeDetailBtn: $("#closeCalendarDetailBtn"),
         openFullTaskBtn: $("#openFullTaskBtn")
     };
@@ -324,6 +322,56 @@
             : task.event_id || "Chưa gắn sự kiện";
     }
 
+    function isEventOngoing(event, today = startOfDay(new Date())) {
+        if (!event || event.is_completed === true) return false;
+
+        const status = String(event.status || "").trim().toLowerCase();
+        if (status === "active" || status === "ongoing" || status === "in_progress") {
+            return true;
+        }
+        if (status === "completed" || status === "cancelled") return false;
+
+        const start = parseDate(event.first_on_air_date);
+        const end = parseDate(event.last_on_air_date);
+        return !!start && !!end &&
+            startOfDay(start) <= today &&
+            today <= startOfDay(end);
+    }
+
+    function getCurrentEventId() {
+        const selectedEventId = localStorage.getItem("mediatask_active_event_id");
+        const events = new Map();
+        state.tasks.forEach(task => {
+            const id = String(task.event_id || "");
+            if (id && !events.has(id)) events.set(id, getTaskEvent(task));
+        });
+
+        const selectedEvent = selectedEventId ? events.get(selectedEventId) : null;
+        if (selectedEvent && selectedEvent.is_completed !== true) {
+            return selectedEventId;
+        }
+
+        for (const [id, event] of events) {
+            if (isEventOngoing(event)) return id;
+        }
+        return "";
+    }
+
+    function renderCurrentEvent() {
+        if (!elements.currentEvent) return;
+
+        const eventId = getCurrentEventId();
+        const task = state.tasks.find(
+            item => String(item.event_id || "") === eventId
+        );
+        const label = task
+            ? getTaskEventLabel(task)
+            : "Không có sự kiện đang diễn ra";
+
+        elements.currentEvent.textContent = label;
+        elements.currentEvent.title = label;
+    }
+
     function priorityLabel(priority) {
         return {
             low: "Thấp",
@@ -333,15 +381,13 @@
     }
 
     function getTaskRows() {
+        const currentEventId = getCurrentEventId();
         let rows = state.tasks.filter(task =>
-            !task.is_cancelled && task.status !== "cancelled"
+            !task.is_cancelled &&
+            task.status !== "cancelled" &&
+            currentEventId &&
+            String(task.event_id || "") === currentEventId
         );
-
-        if (state.eventId) {
-            rows = rows.filter(task =>
-                String(task.event_id || "") === state.eventId
-            );
-        }
 
         if (state.myTasksOnly && state.currentMemberId) {
             rows = rows.filter(task =>
@@ -403,27 +449,6 @@
         return startOfDay(deadline) < startOfDay(now);
     }
 
-    function populateEventFilter() {
-        if (!elements.eventFilter) return;
-
-        const events = new Map();
-        state.tasks.forEach(task => {
-            if (task.event_id == null) return;
-            const id = String(task.event_id);
-            if (!events.has(id)) events.set(id, getTaskEventLabel(task));
-        });
-
-        const options = [...events.entries()]
-            .sort((a, b) => a[1].localeCompare(b[1], window.AppI18n?.locale || "vi"))
-            .map(([id, label]) =>
-                `<option value="${escapeHTML(id)}">${escapeHTML(label)}</option>`
-            );
-
-        elements.eventFilter.innerHTML =
-            '<option value="">Tất cả sự kiện</option>' + options.join("");
-        elements.eventFilter.value = state.eventId;
-    }
-
     function syncPeriodControls() {
         if (elements.periodFilter) {
             elements.periodFilter.value = state.period;
@@ -436,9 +461,6 @@
         }
         if (elements.dateTo) {
             elements.dateTo.value = state.customDateTo;
-        }
-        if (elements.eventFilter) {
-            elements.eventFilter.value = state.eventId;
         }
     }
 
@@ -1226,11 +1248,6 @@
                 : "Chưa đủ dữ liệu";
         }
 
-        if (elements.detailNote) {
-            elements.detailNote.textContent =
-                event?.category_note || "Sự kiện chưa có ghi chú.";
-        }
-
         elements.detailOverlay.hidden = false;
         document.body.classList.add("modal-open");
 
@@ -1308,11 +1325,6 @@
             state.customDateTo = event.target.value;
             renderAll();
         });
-        elements.eventFilter?.addEventListener("change", event => {
-            state.eventId = event.target.value;
-            renderAll();
-        });
-
         elements.todayBtn?.addEventListener("click", goToToday);
         elements.datePicker?.addEventListener("change", event => {
             const date = parseDate(event.target.value);
@@ -1616,7 +1628,10 @@
                             event_label,
                             event_category,
                             category_note,
-                            is_completed
+                            is_completed,
+                            status,
+                            first_on_air_date,
+                            last_on_air_date
                         )
                     `)
                     .order(
@@ -1651,7 +1666,7 @@
 
             state.tasks = tasksResult.data || [];
             state.assignments = assignmentsResult.data || [];
-            populateEventFilter();
+            renderCurrentEvent();
             syncPeriodControls();
 
             await resolveCurrentMember();

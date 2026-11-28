@@ -30,6 +30,7 @@
     resultInfo: $("#taskResultInfo"), tbody: $("#taskTableBody"),
     tableInfo: $("#taskTableInfo"), previous: $("#previousPage"),
     next: $("#nextPage"), pageLabel: $("#currentPageLabel"),
+    pageNote: $(".page-note"),
     detailModal: $("#taskDetailModal"), detailTitle: $("#detailDrawerTitle"),
     detail: $("#taskDetailContent"),
     updateButton: $("#openUpdateProgress"), progressModal: $("#updateProgressModal"),
@@ -42,9 +43,10 @@
     group: "", status: "all", overdueOnly: false, isTeamLeader: false,
     currentUser: null, currentUserId: null, membershipWorkspaceId: null,
     accountRole: "",
+    workspaceMemberIds: new Set(), workspaceMentionUsers: new Map(), workspaceDepartments: new Map(),
     page: 1, selected: null, detailHistory: [], selectedDeadlineTaskIds: new Set(),
     deadlineWindowDays: 3, commentRequestId: 0, commentRows: [],
-    replyParentId: null
+    replyParentId: null, selectedCommentMentions: []
   };
 
   const STATUS = {
@@ -192,6 +194,18 @@
       photography: "photo"
     };
     return groups[normalized] || normalized;
+  }
+
+  function formatFunctionGroup(value) {
+    const normalized = normalizeFunctionGroup(value);
+    const labels = {
+      edit: "Edit",
+      design: "Design",
+      content: "Content",
+      tech: "Tech",
+      photo: "Photo"
+    };
+    return labels[normalized] || String(value || "").trim();
   }
 
   function publicationStatus(task) {
@@ -422,22 +436,28 @@
 
   async function loadData() {
     showMessage("Đang tải danh sách công việc...");
-    const [tasksResult, assignmentsResult, membersResult, eventsResult] = await Promise.all([
+    const workspaceMembersQuery = state.membershipWorkspaceId
+      ? state.db.from("team_members").select("member_id, user_id, account_role")
+        .eq("workspace_id", state.membershipWorkspaceId)
+      : Promise.resolve({ data: [], error: null });
+    const [tasksResult, assignmentsResult, membersResult, eventsResult, workspaceMembersResult] = await Promise.all([
       state.db.from("tasks").select(`
         task_id, task_no, event_id, task_title, task_type, submission_label, status,
         description, on_air_date, on_air_time, on_air_at,
         package_deadline_date, package_deadline_time, package_deadline_at,
-        posted_on_main_page, post_method, is_cancelled, post_done, data_quality_flag
+        posted_on_main_page, post_method, is_cancelled, post_done
       `),
       state.db.from("task_assignments").select("task_id, role, assignment_state, member_id, is_done"),
-      state.db.from("members").select("member_id, member_label, email"),
-      state.db.from("events").select("event_id, is_completed, workspace_id")
+      state.db.from("members").select("member_id, member_label, email, member_roles(role)"),
+      state.db.from("events").select("event_id, is_completed, workspace_id"),
+      workspaceMembersQuery
     ]);
 
     if (tasksResult.error) throw tasksResult.error;
     if (assignmentsResult.error) throw assignmentsResult.error;
     if (membersResult.error) throw membersResult.error;
     if (eventsResult.error) throw eventsResult.error;
+    if (workspaceMembersResult.error) throw workspaceMembersResult.error;
     const eventsById = new Map((eventsResult.data || []).map(event =>
       [String(event.event_id), event]
     ));
@@ -461,6 +481,32 @@
     state.memberEmails = new Map((membersResult.data || []).map(member =>
       [String(member.member_id), member.email || ""]
     ));
+    state.workspaceMemberIds = new Set((workspaceMembersResult.data || [])
+      .filter(member => member.member_id != null)
+      .map(member => String(member.member_id)));
+    state.workspaceMentionUsers = new Map((workspaceMembersResult.data || [])
+      .filter(member => member.member_id != null && member.user_id != null)
+      .map(member => [String(member.member_id), {
+        id: member.user_id,
+        role: member.account_role || "member"
+      }]));
+    state.workspaceDepartments = new Map();
+    (membersResult.data || []).forEach(member => {
+      const memberId = String(member.member_id || "");
+      if (!state.workspaceMemberIds.has(memberId)) return;
+      const roles = Array.isArray(member.member_roles) ? member.member_roles : [];
+      roles.forEach(memberRole => {
+        const department = formatFunctionGroup(memberRole.role);
+        if (!department) return;
+        const key = department.toLocaleLowerCase("vi");
+        const currentDepartment = state.workspaceDepartments.get(key) || {
+          name: department,
+          memberIds: new Set()
+        };
+        currentDepartment.memberIds.add(memberId);
+        state.workspaceDepartments.set(key, currentDepartment);
+      });
+    });
 
     const byTask = new Map();
     (assignmentsResult.data || []).forEach(a => {
@@ -481,16 +527,52 @@
     }));
     applyFilters();
 
-    const taskId = new URLSearchParams(window.location.search).get("taskId");
+    const params = new URLSearchParams(window.location.search);
+    const taskId = params.get("taskId");
+    const shouldScrollToTask = params.get("scrollToTask") === "1";
     if (taskId) {
       const task = state.tasks.find(item => String(item.task_id) === taskId);
       const currentUrl = new URL(window.location.href);
       currentUrl.searchParams.delete("taskId");
+      currentUrl.searchParams.delete("scrollToTask");
       window.history.replaceState(null, "", currentUrl.href);
 
-      if (task) openDetail(task.task_id);
+      if (task && shouldScrollToTask) {
+        if (!scrollToTaskRow(task.task_id)) {
+          alert("Không tìm thấy công việc trong danh sách đang hiển thị.");
+        }
+      } else if (task) openDetail(task.task_id);
       else alert("Không tìm thấy công việc hoặc công việc không còn thuộc sự kiện đang hoạt động.");
     }
+  }
+
+  function scrollToTaskRow(taskId) {
+    let taskIndex = state.filtered.findIndex(task => String(task.task_id) === String(taskId));
+    if (taskIndex === -1) {
+      if (dom.search) dom.search.value = "";
+      if (dom.groupFilter) dom.groupFilter.value = "";
+      state.group = "";
+      state.status = "all";
+      state.overdueOnly = false;
+      dom.groupTabs.forEach(button => button.classList.toggle("active", !button.dataset.group));
+      syncFilterControls();
+      applyFilters();
+      taskIndex = state.filtered.findIndex(task => String(task.task_id) === String(taskId));
+    }
+    if (taskIndex === -1) return false;
+
+    state.page = Math.floor(taskIndex / PAGE_SIZE) + 1;
+    render();
+    const row = [...dom.tbody.querySelectorAll("[data-task-id]")]
+      .find(item => String(item.dataset.taskId) === String(taskId));
+    if (!row) return false;
+
+    row.classList.add("task-row-notification-target");
+    const pageTop = window.scrollY + row.getBoundingClientRect().top - 24;
+    window.scrollTo({ top: Math.max(0, pageTop), behavior: "smooth" });
+    window.setTimeout(() => row.classList.remove("task-row-notification-target"), 4000);
+    window.setTimeout(() => openDetail(taskId), 500);
+    return true;
   }
 
   function applyFilters() {
@@ -604,7 +686,7 @@
     }
   }
 
-  function canCommentOnTask(task) {
+  function canViewTaskComments(task) {
     return Boolean(
       state.currentUserId &&
       state.membershipWorkspaceId &&
@@ -613,11 +695,162 @@
     );
   }
 
+  function canCommentOnTask(task) {
+    if (!canViewTaskComments(task)) return false;
+    if (state.isTeamLeader) return true;
+    if (!state.memberId) return false;
+
+    const memberId = String(state.memberId);
+    return (task.assignments || []).some(assignment => {
+      const department = formatFunctionGroup(assignment.role).toLocaleLowerCase("vi");
+      return state.workspaceDepartments.get(department)?.memberIds.has(memberId) === true;
+    });
+  }
+
   function canDeleteTaskComment(comment, task) {
     return Boolean(comment && !comment.is_deleted && (
       String(comment.user_id) === String(state.currentUserId) ||
-      (state.isTeamLeader && canCommentOnTask(task))
+      (state.isTeamLeader && canViewTaskComments(task))
     ));
+  }
+
+  function getTaskCommentMentionCandidates() {
+    const workspaceMemberIds = [...state.workspaceMemberIds];
+    const candidates = workspaceMemberIds.length
+      ? [{
+        key: "all",
+        token: "all",
+        category: "all",
+        description: `Tất cả thành viên · ${workspaceMemberIds.length}`,
+        memberIds: workspaceMemberIds
+      }]
+      : [];
+
+    state.workspaceDepartments.forEach((department, key) => {
+      candidates.push({
+        key: `department:${key}`,
+        token: department.name,
+        category: "department",
+        description: `Ban ${department.name} · ${department.memberIds.size}`,
+        memberIds: [...department.memberIds]
+      });
+    });
+
+    workspaceMemberIds.forEach(memberId => {
+      if (String(memberId) === String(state.memberId)) return;
+      candidates.push({
+        key: `member:${memberId}`,
+        token: memberLabel(memberId),
+        category: "member",
+        description: "Thành viên",
+        memberIds: [memberId]
+      });
+    });
+    return candidates;
+  }
+
+  function renderTaskCommentText(comment) {
+    const content = String(comment.content || "");
+    const names = [...new Set((Array.isArray(comment.mentions) ? comment.mentions : [])
+      .map(mention => String(mention?.tag || mention?.name || "")
+        .replace(/^@/, "").trim())
+      .filter(Boolean))]
+      .sort((a, b) => b.length - a.length);
+    if (!names.length) return esc(content);
+
+    const mentionPattern = new RegExp(
+      `@(${names.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?=$|[\\s.,!?;:])`,
+      "giu"
+    );
+    let rendered = "";
+    let lastIndex = 0;
+    let match;
+    while ((match = mentionPattern.exec(content))) {
+      rendered += esc(content.slice(lastIndex, match.index));
+      rendered += `<span class="comment-mention">@${esc(match[1])}</span>`;
+      lastIndex = mentionPattern.lastIndex;
+    }
+    return rendered + esc(content.slice(lastIndex));
+  }
+
+  function updateTaskCommentMentionSuggestions(input) {
+    const composer = input.closest(".comment-composer");
+    const suggestions = composer?.querySelector(".comment-mention-suggestions");
+    if (!suggestions) return;
+
+    const cursor = input.selectionStart ?? input.value.length;
+    const textBeforeCursor = input.value.slice(0, cursor);
+    const match = /(^|\s)@([^\s@]*)$/u.exec(textBeforeCursor);
+    if (!match) {
+      suggestions.hidden = true;
+      return;
+    }
+
+    const query = match[2].toLocaleLowerCase("vi");
+    const candidates = getTaskCommentMentionCandidates().filter(candidate =>
+      candidate.token.toLocaleLowerCase("vi").includes(query) ||
+      candidate.description.toLocaleLowerCase("vi").includes(query));
+    const queryStart = cursor - match[0].length + match[1].length;
+    const groups = [
+      { category: "all", label: "All" },
+      { category: "department", label: "Ban" },
+      { category: "member", label: "Thành viên" }
+    ];
+    suggestions.innerHTML = groups.map(group => {
+      const groupCandidates = candidates
+        .filter(candidate => candidate.category === group.category)
+        .sort((a, b) => a.token.localeCompare(b.token, "vi", { sensitivity: "base" }));
+      if (!groupCandidates.length) return "";
+      return `
+        <div class="comment-mention-group" role="group" aria-label="${group.label}">
+          <div class="comment-mention-group-label">${group.label}</div>
+          ${groupCandidates.map(candidate => `
+            <button type="button" class="comment-mention-suggestion" role="option"
+              data-mention-candidate="${esc(candidate.key)}"
+              data-query-start="${queryStart}" data-query-end="${cursor}">
+              <strong>@${esc(candidate.token)}</strong>
+              <small>${esc(candidate.description)}</small>
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }).join("");
+    suggestions.hidden = candidates.length === 0;
+  }
+
+  function insertTaskCommentMention(suggestion) {
+    const composer = suggestion.closest(".comment-composer");
+    const input = composer?.querySelector("#taskCommentInput");
+    const suggestions = composer?.querySelector(".comment-mention-suggestions");
+    const candidate = getTaskCommentMentionCandidates()
+      .find(item => item.key === suggestion.dataset.mentionCandidate);
+    if (!input || !suggestions || !candidate) return;
+
+    const start = Number(suggestion.dataset.queryStart);
+    const end = Number(suggestion.dataset.queryEnd);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+      start < 0 || end < start || end > input.value.length ||
+      !/^@[^\s@]*$/u.test(input.value.slice(start, end))) return;
+    const token = `@${candidate.token}`;
+    const insertion = `${token} `;
+    input.value = `${input.value.slice(0, start)}${insertion}${input.value.slice(end)}`;
+    const nextCursor = start + insertion.length;
+    input.setSelectionRange(nextCursor, nextCursor);
+    input.focus();
+
+    state.selectedCommentMentions = state.selectedCommentMentions
+      .filter(mention => input.value.includes(mention.token));
+    if (!state.selectedCommentMentions.some(mention =>
+      mention.key === candidate.key && mention.token === token)) {
+      state.selectedCommentMentions.push({
+        key: candidate.key,
+        label: candidate.token,
+        category: candidate.category,
+        memberIds: candidate.memberIds,
+        token
+      });
+    }
+    suggestions.hidden = true;
   }
 
   function commentStatus(message, isError = false) {
@@ -663,6 +896,7 @@
           dateStyle: "medium", timeStyle: "short"
         }).format(createdAt);
       const canDelete = canDeleteTaskComment(comment, state.selected);
+      const canReply = canCommentOnTask(state.selected);
       const replies = repliesByParent.get(String(comment.comment_id)) || [];
       return `
         <article class="comment-item${comment.is_deleted ? " is-deleted" : ""}">
@@ -672,7 +906,7 @@
               <strong>${esc(authorName)}</strong>
               <span class="comment-actions">
                 <time datetime="${esc(comment.created_at || "")}">${esc(timestamp)}</time>
-                ${!comment.is_deleted ? `
+                ${!comment.is_deleted && canReply ? `
                   <button type="button" class="comment-action-button comment-reply-button"
                     data-reply-to-comment="${esc(comment.comment_id)}"
                     aria-label="Trả lời bình luận">
@@ -686,7 +920,7 @@
                   </button>` : ""}
               </span>
             </div>
-            <p>${comment.is_deleted ? "Bình luận đã bị xóa." : esc(comment.content)}</p>
+            <p>${comment.is_deleted ? "Bình luận đã bị xóa." : renderTaskCommentText(comment)}</p>
             ${replies.length
               ? `<div class="comment-replies">${replies.map(renderComment).join("")}</div>`
               : ""}
@@ -703,14 +937,14 @@
 
   async function loadTaskComments(task) {
     const requestId = ++state.commentRequestId;
-    if (!canCommentOnTask(task)) return;
+    if (!canViewTaskComments(task)) return;
 
     const list = dom.detail?.querySelector("#taskCommentList");
     if (list) list.innerHTML = '<p class="comment-empty">Đang tải bình luận...</p>';
     commentStatus("");
 
     const { data, error } = await state.db.from("task_comments")
-      .select("comment_id, parent_id, user_id, author_name, author_role, content, is_deleted, created_at")
+      .select("comment_id, parent_id, user_id, author_name, author_role, content, mentions, is_deleted, created_at")
       .eq("task_id", task.task_id)
       .eq("workspace_id", task.workspace_id)
       .order("created_at", { ascending: true });
@@ -731,7 +965,9 @@
     event.preventDefault();
     const task = state.selected;
     if (!canCommentOnTask(task)) {
-      commentStatus("Bạn không có quyền bình luận trong workspace này.", true);
+      commentStatus(canViewTaskComments(task)
+        ? "Bạn chỉ có thể bình luận công việc thuộc ban của mình."
+        : "Bạn không có quyền bình luận trong workspace này.", true);
       return;
     }
 
@@ -743,19 +979,28 @@
 
     submitButton.disabled = true;
     commentStatus("Đang gửi bình luận...");
-    const metadata = state.currentUser?.user_metadata || {};
-    const emailName = state.currentUser?.email?.split("@")[0];
-    const authorName = metadata.full_name || metadata.name ||
-      state.memberNames.get(String(state.memberId)) || emailName || "Thành viên";
-    const { error } = await state.db.from("task_comments").insert({
-      task_id: task.task_id,
-      workspace_id: task.workspace_id,
-      user_id: state.currentUserId,
-      author_name: authorName,
-      author_avatar: metadata.avatar_url || metadata.picture || null,
-      author_role: state.accountRole || null,
-      content,
-      parent_id: state.replyParentId
+    const mentions = [...new Map(state.selectedCommentMentions
+      .filter(mention => content.includes(mention.token))
+      .flatMap(mention => mention.category === "all"
+        ? [[`all:${mention.token}`, { type: "all", tag: mention.label }]]
+        : mention.memberIds.flatMap(memberId => {
+          const recipient = state.workspaceMentionUsers.get(String(memberId));
+          if (!recipient) return [];
+          const entry = {
+            type: "user",
+            id: recipient.id,
+            name: state.memberNames.get(String(memberId)) || mention.label,
+            email: state.memberEmails.get(String(memberId)) || "",
+            role: recipient.role,
+            tag: mention.label
+          };
+          return [[`${recipient.id}:${mention.token.toLocaleLowerCase("vi")}`, entry]];
+        }))).values()];
+    const { error } = await state.db.rpc("aecpt_create_comment", {
+      p_task_id: task.task_id,
+      p_parent_id: state.replyParentId,
+      p_content: content,
+      p_mentions: mentions
     });
 
     if (error) {
@@ -766,12 +1011,17 @@
     }
 
     input.value = "";
+    state.selectedCommentMentions = [];
+    const suggestions = form.closest(".comment-composer")
+      ?.querySelector(".comment-mention-suggestions");
+    if (suggestions) suggestions.hidden = true;
     cancelTaskCommentReply();
     await loadTaskComments(task);
     if (state.selected === task) submitButton.disabled = false;
   }
 
   function startTaskCommentReply(commentId) {
+    if (!canCommentOnTask(state.selected)) return;
     const comment = state.commentRows.find(row =>
       String(row.comment_id) === String(commentId)
     );
@@ -832,6 +1082,8 @@
   }
 
   function renderDetail(task) {
+    state.replyParentId = null;
+    state.selectedCommentMentions = [];
     const assignments = task.assignments || [];
     const roles = [...new Set(assignments.map(a => a.role).filter(Boolean))];
     const members = [...new Set(assignments.map(a => a.member_id).filter(Boolean))];
@@ -914,7 +1166,6 @@
         <div class="meta-item"><span>Phương thức đăng</span><strong>${esc(task.post_method || "—")}</strong></div>
         <div class="meta-item"><span>Đã đăng bài</span><strong>${task.post_done == null ? "Chưa rõ" : task.post_done ? "Đã đăng" : "Chưa đăng"}</strong></div>
         <div class="meta-item"><span>Đã hủy</span><strong>${task.is_cancelled == null ? "Chưa rõ" : task.is_cancelled ? "Có" : "Không"}</strong></div>
-        <div class="meta-item"><span>Cờ chất lượng dữ liệu</span><strong>${esc(task.data_quality_flag || "—")}</strong></div>
       </div>
       <section class="detail-section" style="margin-top:20px">
         <h4>Phân công theo vai trò</h4>
@@ -923,36 +1174,38 @@
             <span><strong>${esc(a.role)}</strong><small>${esc(memberLabel(a.member_id))} · ${STATUS[assignmentStatus(a)]}${a.assignment_state ? ` · ${esc(a.assignment_state)}` : ""}</small></span>
           </div>`).join("")}</div>` : `<p class="attachment-empty">Công việc chưa có phân công.</p>`}
       </section>
-      <section class="detail-section">
-        <h4>Thông tin chưa có trong database</h4>
-        <p class="personal-note note-empty">Mức độ ưu tiên, người giao việc, phần trăm tiến độ, ghi chú và tệp đính kèm chưa có cột/bảng tương ứng trong schema hiện tại.</p>
-      </section>
-      ${canCommentOnTask(task) ? `
+      ${canViewTaskComments(task) ? `
         <section class="task-comments-section" id="taskCommentsSection" aria-labelledby="taskCommentsHeading">
           <div class="section-heading">
-            <h4 id="taskCommentsHeading">Bình luận</h4>
+            <h4 id="taskCommentsHeading"><i data-lucide="message-circle" aria-hidden="true"></i> Bình luận</h4>
             <span id="taskCommentCount">0</span>
           </div>
           <p class="comment-status" id="taskCommentStatus" role="status" hidden></p>
           <div class="comment-list" id="taskCommentList"></div>
-          <div class="comment-reply-target" id="taskCommentReplyTarget" hidden>
-            <span></span>
-            <button type="button" data-cancel-comment-reply>Hủy trả lời</button>
-          </div>
-          <form class="comment-form" id="taskCommentForm">
-            <textarea id="taskCommentInput" rows="2" maxlength="5000"
-              placeholder="Viết bình luận..." aria-label="Viết bình luận" required></textarea>
-            <button type="submit" aria-label="Gửi bình luận">
-              <i data-lucide="send"></i>
-            </button>
-          </form>
+          ${canCommentOnTask(task) ? `
+            <div class="comment-reply-target" id="taskCommentReplyTarget" hidden>
+              <span></span>
+              <button type="button" data-cancel-comment-reply>Hủy trả lời</button>
+            </div>
+            <div class="comment-composer">
+              <form class="comment-form" id="taskCommentForm">
+                <textarea id="taskCommentInput" rows="2" maxlength="5000"
+                  placeholder="Viết bình luận... Dùng @ để tag" aria-label="Viết bình luận" required></textarea>
+                <button type="submit" aria-label="Gửi bình luận">
+                  <i data-lucide="send"></i>
+                </button>
+              </form>
+              <div class="comment-mention-suggestions" role="listbox"
+                aria-label="Thành viên để tag" hidden></div>
+            </div>
+          ` : `<p class="comment-permission-note">Bạn chỉ có thể bình luận công việc thuộc ban của mình.</p>`}
         </section>` : ""}`;
     if (dom.updateButton) {
       dom.updateButton.hidden = !state.isTeamLeader;
       dom.updateButton.disabled = !state.isTeamLeader;
     }
     if (window.lucide) window.lucide.createIcons();
-    if (canCommentOnTask(task)) loadTaskComments(task);
+    if (canViewTaskComments(task)) loadTaskComments(task);
   }
 
   function renderTaskProducts(attachments = []) {
@@ -1182,7 +1435,23 @@
       renderTeamDeadlines();
     });
     dom.remindSelectedTeamTasks?.addEventListener("click", remindSelectedTasks);
+    dom.detail?.addEventListener("mousedown", event => {
+      if (event.target.closest(".comment-mention-suggestion")) {
+        event.preventDefault();
+      }
+    });
     dom.detail?.addEventListener("click", event => {
+      const mentionSuggestion = event.target.closest(".comment-mention-suggestion");
+      if (mentionSuggestion) {
+        insertTaskCommentMention(mentionSuggestion);
+        return;
+      }
+      dom.detail.querySelectorAll(".comment-mention-suggestions:not([hidden])")
+        .forEach(suggestions => {
+          if (!suggestions.closest(".comment-composer")?.contains(event.target)) {
+            suggestions.hidden = true;
+          }
+        });
       const replyButton = event.target.closest("[data-reply-to-comment]");
       if (replyButton) {
         startTaskCommentReply(replyButton.dataset.replyToComment);
@@ -1205,6 +1474,12 @@
       if (dependencyButton?.dataset.openDependency) {
         openDetail(dependencyButton.dataset.openDependency, "dependency");
       }
+    });
+    dom.detail?.addEventListener("input", event => {
+      if (!event.target.matches("#taskCommentInput")) return;
+      state.selectedCommentMentions = state.selectedCommentMentions
+        .filter(mention => event.target.value.includes(mention.token));
+      updateTaskCommentMentionSuggestions(event.target);
     });
     dom.detail?.addEventListener("submit", event => {
       if (event.target.matches("#taskCommentForm")) submitTaskComment(event);
@@ -1277,6 +1552,7 @@
         state.memberId = state.memberId || membership?.member_id ||
           user?.user_metadata?.member_id || user?.app_metadata?.member_id || null;
       }
+      if (dom.pageNote) dom.pageNote.hidden = state.isTeamLeader;
       await loadData();
     } catch (error) {
       console.error("[task-list]", error);
