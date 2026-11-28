@@ -241,8 +241,8 @@ function normalizeTask(task, assignments, attachments, event = null) {
         workspaceId: task.workspace_id,
         taskNo: task.task_no,
         eventId: task.event_id,
-        eventLabel: event?.event_label || task.event_id || "",
-        eventType: event?.event_category || "",
+        eventName: event?.event_label || "",
+        taskType: task.task_type || "",
         submissionLabel: task.submission_label || "",
         title: task.task_title || task.submission_label || task.task_id,
         group: roles.map(formatRoleLabel).join(", "),
@@ -424,7 +424,7 @@ async function loadMyTasks() {
                 .select("task_id, role, assignment_state, member_id, is_done"),
             state.db
                 .from("events")
-                .select("event_id, event_label, event_category, is_completed"),
+                .select("event_id, event_label, is_completed"),
             state.db
                 .from("members")
                 .select("member_id, member_label, email, member_roles(role)")
@@ -464,7 +464,6 @@ async function loadMyTasks() {
         const eventsById = new Map((eventsResult.data || []).map(event => [
             String(event.event_id), event
         ]));
-
         const assignmentsByTask = new Map();
         (assignmentsResult.data || []).forEach(assignment => {
             const taskAssignments =
@@ -710,15 +709,14 @@ function renderTaskTable() {
                     ${escapeHTML(task.title || "Chưa có tiêu đề")}
                 </td>
 
+                <td class="event-type-cell" title="${escapeHTML([task.eventName, task.taskType].filter(Boolean).join(" · "))}">
+                    ${escapeHTML([task.eventName, task.taskType].filter(Boolean).join(" · ") || "—")}
+                </td>
+
                 <td>
                     <span class="group-chip">
                         ${escapeHTML(task.group || "—")}
                     </span>
-                </td>
-
-                <td class="event-type-cell" title="${escapeHTML([task.eventLabel, task.eventType].filter(Boolean).join(" · "))}">
-                    <strong>${escapeHTML(task.eventLabel || "—")}</strong>
-                    ${task.eventType ? `<small>${escapeHTML(task.eventType)}</small>` : ""}
                 </td>
 
                 <td>

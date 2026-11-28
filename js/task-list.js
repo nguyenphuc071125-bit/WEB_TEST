@@ -387,8 +387,10 @@
         throw new Error("Các task đã chọn chưa có thành viên được phân công.");
       }
 
+      const reminderId = window.crypto?.randomUUID?.() ||
+        `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const { data, error } = await state.db.functions.invoke("send-comment-notification", {
-        body: { recipients }
+        body: { recipients, reminder_id: reminderId }
       });
       if (error) {
         let message = error.message || "Không thể gọi dịch vụ gửi nhắc.";
@@ -401,25 +403,36 @@
 
       const sentCount = Number(data?.sent_count);
       const failedCount = Number(data?.failed_count || 0);
+      const notificationCount = Number(data?.notification_count);
+      const notificationFailedCount = Number(data?.notification_failed_count || 0);
       if (!Number.isSafeInteger(sentCount) || sentCount < 0 ||
-          !Number.isSafeInteger(failedCount) || failedCount < 0) {
+          !Number.isSafeInteger(failedCount) || failedCount < 0 ||
+          !Number.isSafeInteger(notificationCount) || notificationCount < 0 ||
+          !Number.isSafeInteger(notificationFailedCount) || notificationFailedCount < 0) {
         throw new Error("Dịch vụ gửi nhắc trả về kết quả không hợp lệ.");
       }
-      if (sentCount === 0 && failedCount === 0) {
-        throw new Error("Dịch vụ không xác nhận email nhắc nào đã được gửi.");
+      if (sentCount === 0 && notificationCount === 0 &&
+          failedCount === 0 && notificationFailedCount === 0) {
+        throw new Error("Dịch vụ không xác nhận email hoặc thông báo nào đã được gửi.");
       }
 
-      if (sentCount > 0) {
+      if (sentCount > 0 || notificationCount > 0) {
         state.selectedDeadlineTaskIds.clear();
         renderTeamDeadlines();
       }
-      const resultMessage = failedCount
-        ? `Đã gửi ${sentCount}/${recipients.length} email nhắc task; ${failedCount} email gửi thất bại.`
-        : `Đã gửi ${sentCount} email nhắc task đến thành viên được giao.`;
+      const emailMessage = failedCount
+        ? `email: ${sentCount}/${recipients.length} đã gửi, ${failedCount} thất bại`
+        : `${sentCount} email đã gửi`;
+      const notificationMessage = notificationFailedCount
+        ? `thông báo trong ứng dụng: ${notificationCount} đã tạo, ${notificationFailedCount} thất bại`
+        : `${notificationCount} thông báo trong ứng dụng đã tạo`;
       const skippedMessage = missingEmailCount
         ? ` Bỏ qua ${missingEmailCount} thành viên chưa có email.`
         : "";
-      setDeadlineFeedback(`${resultMessage}${skippedMessage}`, failedCount > 0);
+      setDeadlineFeedback(
+        `Nhắc task hoàn tất — ${emailMessage}; ${notificationMessage}.${skippedMessage}`,
+        failedCount > 0 || notificationFailedCount > 0
+      );
     } catch (error) {
       console.error("[task-list] Không thể gửi nhắc task:", error);
       setDeadlineFeedback(`Không thể gửi nhắc task: ${error.message || "Lỗi không xác định."}`, true);
@@ -463,7 +476,7 @@
       `),
       state.db.from("task_assignments").select("task_id, role, assignment_state, member_id, is_done"),
       state.db.from("members").select("member_id, member_label, email, member_roles(role)"),
-      state.db.from("events").select("event_id, is_completed, workspace_id"),
+      state.db.from("events").select("event_id, event_label, is_completed, workspace_id"),
       workspaceMembersQuery
     ]);
 
@@ -536,6 +549,7 @@
     state.tasks = activeEventTasks.map(task => ({
       ...task,
       workspace_id: eventsById.get(String(task.event_id))?.workspace_id,
+      event_label: eventsById.get(String(task.event_id))?.event_label || "",
       assignments: byTask.get(task.task_id) || [],
       attachments: attachmentsByTask.get(task.task_id) || []
     }));
@@ -667,7 +681,7 @@
         return `
           <tr class="task-row${lateBy ? " task-row-overdue" : ""}" data-task-id="${esc(task.task_id)}" tabindex="0">
             <td class="task-name-cell">${esc(task.task_title || task.submission_label || task.task_id)}<small class="task-row-meta">${esc(task.task_no ? `#${task.task_no} · ` : "")}${esc(task.submission_label || task.task_id)}</small></td>
-            <td>${esc([task.event_id, task.task_type].filter(Boolean).join(" · ") || "—")}</td>
+            <td class="event-type-cell" title="${esc([task.event_label, task.task_type].filter(Boolean).join(" · "))}">${esc([task.event_label, task.task_type].filter(Boolean).join(" · ") || "—")}</td>
             <td>${roles.length ? roles.map(r => `<span class="group-chip">${esc(r)}</span>`).join(" ") : "—"}</td>
             <td>${members.length ? members.map(id => esc(memberLabel(id))).join(", ") : "Chưa phân công"}</td>
             <td>${esc(onAir(task))}</td>

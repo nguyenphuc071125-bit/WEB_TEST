@@ -934,6 +934,11 @@ button.summary-card {
     vertical-align: middle;
 }
 
+.event-type-cell {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
 
 .task-table tbody tr {
     transition: var(--transition);
