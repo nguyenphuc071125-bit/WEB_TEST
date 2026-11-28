@@ -41,7 +41,7 @@
     background: #ffffff;
     border-right: 1px solid #e8e8e8;
 
-    overflow-y: auto;
+    overflow: hidden;
     overflow-x: hidden;
 }
 
@@ -195,7 +195,15 @@
 
 .chat-history {
     margin-top: 39px;
-    flex-shrink: 0;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.chat-history[hidden] {
+    display: none;
 }
 
 .chat-history-header {
@@ -203,6 +211,7 @@
     align-items: center;
     gap: 4px;
     margin-bottom: 14px;
+    flex: 0 0 auto;
 }
 
 .chat-history-toggle {
@@ -284,6 +293,10 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
 }
 
 .chat-history-list[hidden] {
