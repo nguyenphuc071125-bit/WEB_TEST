@@ -523,6 +523,181 @@
     outline-offset: 2px;
 }
 
+.tutorial-help-button {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 1200;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border, #e7e9f0);
+    border-radius: 50%;
+    background: var(--surface, #fff);
+    color: var(--text-secondary, #777);
+    box-shadow: 0 2px 8px rgba(32, 44, 74, .08);
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.tutorial-help-button.is-inline {
+    position: static;
+    flex: 0 0 40px;
+    z-index: auto;
+    margin-left: auto;
+}
+
+.tutorial-help-action-host {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+.tutorial-help-header-host {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.tutorial-help-header-host > .tutorial-help-button {
+    margin-left: auto;
+}
+
+.tutorial-help-button:hover,
+.tutorial-help-button[aria-expanded="true"] {
+    border-color: var(--primary, #5266d5);
+    background: var(--primary-light, #eef0ff);
+    color: var(--primary-dark, #5266d5);
+}
+
+.tutorial-help-button svg {
+    width: 19px;
+    height: 19px;
+}
+
+.tutorial-help-button:focus-visible,
+.tutorial-close-button:focus-visible {
+    outline: 3px solid rgba(82, 102, 213, .28);
+    outline-offset: 2px;
+}
+
+.tutorial-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, .55);
+}
+
+.tutorial-modal[hidden] {
+    display: none;
+}
+
+.tutorial-dialog {
+    width: min(1040px, 100%);
+    max-height: min(820px, 92vh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border, #e7e9f0);
+    border-radius: 14px;
+    background: var(--surface, #fff);
+    color: var(--text-primary, #1e293b);
+    box-shadow: 0 24px 70px rgba(15, 23, 42, .25);
+}
+
+.tutorial-dialog-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border, #e7e9f0);
+}
+
+.tutorial-dialog-header h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.tutorial-close-button {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary, #777);
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.tutorial-close-button:hover {
+    background: var(--surface-secondary, #f3f4f7);
+}
+
+.tutorial-dialog-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+.tutorial-preview {
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 auto;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+
+.tutorial-empty,
+.tutorial-error {
+    margin: 0;
+    color: var(--text-secondary, #667085);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.tutorial-error {
+    color: var(--danger, #b42318);
+}
+
+.tutorial-document-frame {
+    width: 100%;
+    height: min(66vh, 680px);
+    min-height: 320px;
+    flex: 1 1 auto;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+}
+
+.tutorial-status {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 10px 24px;
+    border-top: 1px solid var(--border, #e7e9f0);
+    color: var(--text-secondary, #667085);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.tutorial-status[hidden] {
+    display: none;
+}
+
+.tutorial-status {
+    color: var(--danger, #b42318);
+}
+
 .notification-unread-count {
     position: absolute;
     top: -4px;
@@ -1451,6 +1626,11 @@
         box-shadow: 0 2px 8px rgba(32, 44, 74, .08);
     }
 
+    .tutorial-help-button {
+        top: 14px;
+        right: 62px;
+    }
+
     .notification-panel {
         top: 62px;
         right: 12px;
@@ -1474,4 +1654,11 @@
         height: min(540px, calc(100vh - 92px));
         min-height: 300px;
     }
+}
+
+@media (max-width: 700px) {
+    .tutorial-modal { padding: 10px; }
+    .tutorial-dialog { max-height: 94vh; }
+    .tutorial-dialog-header { padding: 16px; }
+    .tutorial-status { padding: 10px 16px; }
 }

@@ -1369,6 +1369,83 @@ window.ensurePersonalWorkspace = function (user) {
     });
 };
 
+function initializeTutorialHelp(container) {
+    const helpButton = document.getElementById("tutorialHelpButton");
+    const modal = container.querySelector("#tutorialModal");
+    const closeButton = container.querySelector("#tutorialCloseButton");
+    const preview = container.querySelector("#tutorialPreview");
+    const status = container.querySelector("#tutorialStatus");
+    if (!helpButton || !modal || !closeButton || !preview || !status) return;
+
+    const setStatus = message => {
+        status.textContent = message;
+        status.hidden = !message;
+    };
+
+    const loadTutorial = async () => {
+        preview.replaceChildren();
+        const loadingMessage = document.createElement("p");
+        loadingMessage.className = "tutorial-empty";
+        loadingMessage.textContent = "Đang tải hướng dẫn…";
+        preview.appendChild(loadingMessage);
+        setStatus("");
+
+        try {
+            const response = await fetch("../assets/tutorial", { cache: "no-store" });
+            if (!response.ok) {
+                throw new Error(`Không thể tải file tutorial: HTTP ${response.status}`);
+            }
+
+            const source = (await response.text()).replace(/^\uFEFF/, "").trim();
+            const sourceUrl = new URL(source);
+            if (sourceUrl.protocol !== "https:" || sourceUrl.hostname !== "docs.google.com") {
+                throw new Error("File assets/tutorial cần chứa link Google Docs hợp lệ.");
+            }
+
+            const documentId = sourceUrl.pathname.match(/^\/document\/d\/([^/]+)/)?.[1];
+            if (!documentId) {
+                throw new Error("Link trong assets/tutorial không đúng định dạng Google Docs.");
+            }
+
+            preview.replaceChildren();
+            const frame = document.createElement("iframe");
+            frame.className = "tutorial-document-frame";
+            frame.title = "Hướng dẫn sử dụng";
+            frame.src = `https://docs.google.com/document/d/${encodeURIComponent(documentId)}/preview`;
+            frame.referrerPolicy = "no-referrer";
+            preview.appendChild(frame);
+        } catch (error) {
+            console.error("Không thể tải tutorial:", error);
+            preview.replaceChildren();
+            const message = document.createElement("p");
+            message.className = "tutorial-error";
+            message.textContent = error.message || "Không thể mở tài liệu hướng dẫn.";
+            preview.appendChild(message);
+            setStatus("Kiểm tra link Google Docs trong file assets/tutorial.");
+        }
+    };
+
+    const closeModal = () => {
+        modal.hidden = true;
+        helpButton.setAttribute("aria-expanded", "false");
+        helpButton.focus();
+    };
+
+    helpButton.addEventListener("click", async () => {
+        modal.hidden = false;
+        helpButton.setAttribute("aria-expanded", "true");
+        closeButton.focus();
+        await loadTutorial();
+    });
+    closeButton.addEventListener("click", closeModal);
+    modal.addEventListener("click", event => {
+        if (event.target === modal) closeModal();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !modal.hidden) closeModal();
+    });
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
     const container = document.getElementById("sidebar-container");
     if (!container) return;
@@ -1407,6 +1484,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (window.lucide) window.lucide.createIcons();
         const user = await window.loadAppUser();
         if (user) {
+            initializeTutorialHelp(container);
             if (user.role === "Thành viên") {
                 dashboardItem?.remove();
             } else {
