@@ -1456,7 +1456,7 @@ window.ensurePersonalWorkspace = function (user) {
     });
 };
 
-function initializeTutorialHelp(container) {
+function initializeTutorialHelp(container, role) {
     const helpButton = document.getElementById("tutorialHelpButton");
     const modal = container.querySelector("#tutorialModal");
     const closeButton = container.querySelector("#tutorialCloseButton");
@@ -1469,6 +1469,13 @@ function initializeTutorialHelp(container) {
         status.hidden = !message;
     };
 
+    const normalizedRole = String(role || "").trim().toLowerCase();
+    const tutorialFile = ["member", "team_member", "thành viên"].includes(normalizedRole)
+        ? "tutorial_member"
+        : ["leader", "team_leader", "trưởng nhóm"].includes(normalizedRole)
+            ? "tutorial_leader"
+            : null;
+
     const loadTutorial = async () => {
         preview.replaceChildren();
         const loadingMessage = document.createElement("p");
@@ -1478,20 +1485,24 @@ function initializeTutorialHelp(container) {
         setStatus("");
 
         try {
-            const response = await fetch("../assets/tutorial", { cache: "no-store" });
+            if (!tutorialFile) {
+                throw new Error("Không xác định được vai trò để mở hướng dẫn.");
+            }
+
+            const response = await fetch(`../assets/${tutorialFile}`, { cache: "no-store" });
             if (!response.ok) {
-                throw new Error(`Không thể tải file tutorial: HTTP ${response.status}`);
+                throw new Error(`Không thể tải file ${tutorialFile}: HTTP ${response.status}`);
             }
 
             const source = (await response.text()).replace(/^\uFEFF/, "").trim();
             const sourceUrl = new URL(source);
             if (sourceUrl.protocol !== "https:" || sourceUrl.hostname !== "docs.google.com") {
-                throw new Error("File assets/tutorial cần chứa link Google Docs hợp lệ.");
+                throw new Error(`File assets/${tutorialFile} cần chứa link Google Docs hợp lệ.`);
             }
 
             const documentId = sourceUrl.pathname.match(/^\/document\/d\/([^/]+)/)?.[1];
             if (!documentId) {
-                throw new Error("Link trong assets/tutorial không đúng định dạng Google Docs.");
+                throw new Error(`Link trong assets/${tutorialFile} không đúng định dạng Google Docs.`);
             }
 
             preview.replaceChildren();
@@ -1508,7 +1519,7 @@ function initializeTutorialHelp(container) {
             message.className = "tutorial-error";
             message.textContent = error.message || "Không thể mở tài liệu hướng dẫn.";
             preview.appendChild(message);
-            setStatus("Kiểm tra link Google Docs trong file assets/tutorial.");
+            setStatus(`Kiểm tra link Google Docs trong file assets/${tutorialFile || "tutorial_member hoặc tutorial_leader"}.`);
         }
     };
 
@@ -1571,7 +1582,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (window.lucide) window.lucide.createIcons();
         const user = await window.loadAppUser();
         if (user) {
-            initializeTutorialHelp(container);
+            initializeTutorialHelp(container, user.role);
             if (user.role === "Thành viên") {
                 dashboardItem?.remove();
             } else {

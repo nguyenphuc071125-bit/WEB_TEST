@@ -510,10 +510,15 @@
         "Đóng hướng dẫn": "Close guide",
         "Đang tải hướng dẫn…": "Loading guides…",
         "Liên kết Google Docs không hợp lệ.": "The Google Docs link is invalid.",
-        "File assets/tutorial cần chứa link Google Docs hợp lệ.": "The assets/tutorial file must contain a valid Google Docs link.",
-        "Link trong assets/tutorial không đúng định dạng Google Docs.": "The link in assets/tutorial is not in the expected Google Docs format.",
+        "File assets/tutorial_member cần chứa link Google Docs hợp lệ.": "The assets/tutorial_member file must contain a valid Google Docs link.",
+        "File assets/tutorial_leader cần chứa link Google Docs hợp lệ.": "The assets/tutorial_leader file must contain a valid Google Docs link.",
+        "Link trong assets/tutorial_member không đúng định dạng Google Docs.": "The link in assets/tutorial_member is not in the expected Google Docs format.",
+        "Link trong assets/tutorial_leader không đúng định dạng Google Docs.": "The link in assets/tutorial_leader is not in the expected Google Docs format.",
         "Không thể mở tài liệu hướng dẫn.": "Unable to open the guide.",
-        "Kiểm tra link Google Docs trong file assets/tutorial.": "Check the Google Docs link in assets/tutorial.",
+        "Kiểm tra link Google Docs trong file assets/tutorial_member hoặc tutorial_leader.": "Check the Google Docs link in the assets/tutorial_member or tutorial_leader file.",
+        "Kiểm tra link Google Docs trong file assets/tutorial_member.": "Check the Google Docs link in the assets/tutorial_member file.",
+        "Kiểm tra link Google Docs trong file assets/tutorial_leader.": "Check the Google Docs link in the assets/tutorial_leader file.",
+        "Không xác định được vai trò để mở hướng dẫn.": "Unable to determine which role-specific guide to open.",
         "Đánh dấu đã đọc": "Mark all as read",
         "Thu nhỏ": "Minimize",
         "Bắt đầu lại": "Start over",
@@ -557,11 +562,211 @@
         "Cao": "High",
         "Trung bình": "Medium",
         "Đang tải dữ liệu công việc...": "Loading task data...",
-        "Không thể tải dữ liệu lịch sử:": "Unable to load event history:"
+        "Không thể tải dữ liệu lịch sử:": "Unable to load event history:",
+        "Rút gọn": "Collapse",
+        "Thêm thông tin và tài liệu cho sự kiện mới.": "Add details and documents for the new event.",
+        "Ngày bắt đầu, nhập dd/mm/yyyy hoặc chọn trên lịch": "Start date, enter dd/mm/yyyy or choose from the calendar",
+        "Chọn ngày bắt đầu": "Choose a start date",
+        "Ngày kết thúc, nhập dd/mm/yyyy hoặc chọn trên lịch": "End date, enter dd/mm/yyyy or choose from the calendar",
+        "Chọn ngày kết thúc": "Choose an end date",
+        "Chưa chọn tệp": "No file selected",
+        "PDF, Word, TXT hoặc MD · tối đa 20 MB": "PDF, Word, TXT, or MD · up to 20 MB",
+        "Nhóm 7Wonders": "7Wonders Team",
+        "Quản lý các thành viên trong workspace của bạn.": "Manage the members in your workspace.",
+        "Tạo tài khoản để thành viên đăng nhập vào workspace của bạn.": "Create an account for a member to sign in to your workspace.",
+        "Đây là xác nhận cuối cùng để xóa": "This is the final confirmation to remove",
+        "sau khi xóa. Tài khoản và lịch sử công việc vẫn được giữ lại.": "after removal. The account and task history will be retained.",
+        "Xóa thành viên": "Remove member",
+        "Xóa": "Delete",
+        "Không thể khôi phục": "This cannot be undone",
+        "Lọc công việc trễ hạn": "Filter overdue tasks",
+        "Công việc sắp đến hạn": "Tasks due soon",
+        "Công việc chưa hoàn thành có deadline trong": "Incomplete tasks due within",
+        "ngày tới (tính cả hôm nay).": "days, including today.",
+        "Lọc công việc sắp đến hạn trong bao nhiêu ngày": "Filter tasks due within how many days",
+        "ngày tới": "days",
+        "Lọc lịch công việc": "Filter task calendar",
+        "7 ngày tới": "Next 7 days",
+        "30 ngày tới": "Next 30 days",
+        "90 ngày tới": "Next 90 days",
+        "Tùy chọn ngày": "Custom date range",
+        "Từ ngày": "From date",
+        "Đến ngày": "To date",
+        "Sự kiện đang diễn ra": "Current event",
+        "Điều hướng lịch": "Calendar navigation",
+        "Nhắc task đã chọn": "Remind about selected tasks",
+        "Trưởng nhóm cập nhật trạng thái cho tất cả phân công của công việc.": "Team leaders update the status for all assignments on a task.",
+        "Trang riêng để kiểm tra Gemini độc lập với trợ lý trong ứng dụng.": "A standalone page for testing Gemini separately from the in-app assistant.",
+        "Yêu cầu được gửi trực tiếp từ trình duyệt tới Gemini.": "Requests are sent directly from your browser to Gemini.",
+        "Đang kiểm tra Gemini...": "Checking Gemini...",
+        "Cấu hình Gemini API key": "Gemini API key settings",
+        "Lưu key": "Save key",
+        "Key chỉ lưu trong tab hiện tại. Không đưa key vào mã nguồn hoặc chia sẻ trang test có key của bạn.": "The key is stored only in this tab. Do not put it in source code or share this test page with your key.",
+        "Phản hồi Gemini sẽ xuất hiện ở đây.": "Gemini's response will appear here.",
+        "Ví dụ: Chào ACE, hãy giới thiệu ngắn gọn về mình.": "Example: Hi ACE, briefly introduce yourself.",
+        "Trang này gọi Gemini trực tiếp từ trình duyệt; Supabase Edge Function không được sử dụng.": "This page calls Gemini directly from the browser; it does not use a Supabase Edge Function.",
+        "Nhập Gemini API key trước khi lưu.": "Enter a Gemini API key before saving.",
+        "Chưa có Gemini API key. Hãy mở trang kiểm thử Gemini để nhập key.": "No Gemini API key is set. Open the Gemini test page to enter one.",
+        "Gemini trả về phản hồi không hợp lệ.": "Gemini returned an invalid response.",
+        "Gemini trả về dữ liệu không hợp lệ.": "Gemini returned invalid data.",
+        "Gemini không trả về nội dung phản hồi.": "Gemini did not return a response.",
+        "Không tải được Gemini API client.": "Unable to load the Gemini API client.",
+        "Đã có key · Sẵn sàng kiểm thử": "API key set · Ready to test",
+        "Nhập Gemini API key để bắt đầu.": "Enter a Gemini API key to get started.",
+        "Đã lưu key trong tab hiện tại.": "Key saved in this tab.",
+        "Không thể lưu API key.": "Unable to save the API key.",
+        "Đã xóa key khỏi tab hiện tại.": "Key removed from this tab.",
+        "Không thể xóa API key.": "Unable to remove the API key.",
+        "Đang gửi yêu cầu đến Gemini...": "Sending request to Gemini...",
+        "Không thể tải thông tin người dùng:": "Unable to load user information:",
+        "Không thể tải lịch sử trò chuyện:": "Unable to load chat history:",
+        "Không thể mở cuộc trò chuyện:": "Unable to open the conversation:",
+        "Không thể tải vai trò sau khi đăng nhập:": "Unable to load the role after sign-in:",
+        "Đăng nhập thành công nhưng không thể xác định vai trò tài khoản. Vui lòng thử lại.": "Signed in, but the account role could not be determined. Please try again.",
+        "Không thể tải danh sách thành viên:": "Unable to load the member list:",
+        "Không thể tải danh sách thành viên.": "Unable to load the member list.",
+        "Không thể tải chi tiết thành viên:": "Unable to load member details:",
+        "Không thể tải lời mời workspace:": "Unable to load workspace invitations:",
+        "Không thể tải lời mời. Vui lòng kiểm tra quyền truy cập Supabase.": "Unable to load invitations. Check Supabase access permissions.",
+        "Không thể cập nhật lời mời workspace:": "Unable to update the workspace invitation:",
+        "Không thể cập nhật lời mời. Vui lòng kiểm tra quyền truy cập Supabase.": "Unable to update the invitation. Check Supabase access permissions.",
+        "Chưa có lịch rảnh.": "No availability set.",
+        "Mỗi ô tương ứng 1 giờ. Chọn liên tiếp để tạo thành một khoảng giờ rảnh.": "Each cell represents one hour. Select consecutive cells to create an available time slot.",
+        "Bạn chỉ có thể cập nhật thời gian rảnh của chính mình.": "You can only update your own availability.",
+        "Mỗi khung giờ cần có giờ kết thúc sau giờ bắt đầu.": "Each time slot must end after it starts.",
+        "Không tìm thấy thành viên cần xóa.": "Could not find the member to remove.",
+        "Chỉ trưởng nhóm mới có thể xóa thành viên khác khỏi workspace.": "Only team leaders can remove other members from the workspace.",
+        "Bạn không thể tự xóa mình khỏi workspace.": "You cannot remove yourself from the workspace.",
+        "Đang xóa…": "Removing…",
+        "Không thể xóa thành viên khỏi workspace:": "Unable to remove the member from the workspace:",
+        "Supabase client chưa hỗ trợ gọi Edge Function.": "The Supabase client does not support calling Edge Functions.",
+        "Edge Function không trả về thông tin liên kết thành viên hợp lệ.": "The Edge Function did not return valid member-link information.",
+        "Chỉ trưởng nhóm trong workspace mới có thể thêm thành viên.": "Only workspace team leaders can add members.",
+        "Vui lòng nhập họ tên, email hợp lệ, vai trò và mật khẩu từ 8 đến 128 ký tự.": "Enter a full name, a valid email, a role, and a password between 8 and 128 characters.",
+        "Bạn không thể gửi lời mời cho chính mình.": "You cannot invite yourself.",
+        "Đã tạo tài khoản và thêm vào workspace. Thành viên cần xác nhận email trước khi đăng nhập.": "Account created and added to the workspace. The member must confirm their email before signing in.",
+        "Đã tạo tài khoản và thêm thành viên vào workspace.": "Account created and member added to the workspace.",
+        "Không thể tạo tài khoản. Vui lòng thử lại.": "Unable to create the account. Please try again.",
+        "Bạn chỉ có thể cập nhật thông tin của chính mình.": "You can only update your own information.",
+        "Không có dữ liệu được cập nhật. Kiểm tra quyền cập nhật thành viên (RLS).": "No data was updated. Check the member update permissions (RLS).",
+        "Không có hồ sơ thành viên nào được cập nhật. Kiểm tra quyền RLS.": "No member profile was updated. Check the RLS permissions.",
+        "Không thể xóa vai trò menu đã lưu:": "Unable to remove the saved menu role:",
+        "Không thể làm mới thông báo:": "Unable to refresh notifications:",
+        "Một số thông báo vẫn chưa được đánh dấu. Kiểm tra quyền RLS.": "Some notifications could not be marked as read. Check the RLS permissions.",
+        "Không thể cập nhật trạng thái thông báo:": "Unable to update notification status:",
+        "Không thể lưu trạng thái đã đọc. Kiểm tra quyền UPDATE của RLS.": "Unable to save the read status. Check the RLS UPDATE permissions.",
+        "Thông báo chưa được đánh dấu đã đọc. Kiểm tra quyền RLS.": "The notification was not marked as read. Check the RLS permissions.",
+        "Không thể mở thông báo:": "Unable to open the notification:",
+        "Không tìm thấy kết nối Supabase.": "Supabase connection not found.",
+        "Bạn vừa được giao công việc": "You have been assigned a task",
+        "Deadline sắp đến": "Deadline approaching",
+        "Tài khoản chưa được liên kết với thành viên.": "The account is not linked to a team member.",
+        "Không thể tải thông báo:": "Unable to load notifications:",
+        "Không xác định được tài khoản đang đăng nhập.": "Unable to identify the signed-in account.",
+        "Xóa cuộc trò chuyện": "Delete conversation",
+        "Cuộc trò chuyện": "Conversation",
+        "Không thể xóa cuộc trò chuyện:": "Unable to delete the conversation:",
+        "Hiện lịch sử trò chuyện": "Show chat history",
+        "Ẩn lịch sử trò chuyện": "Hide chat history",
+        "Bạn có chắc chắn muốn xóa toàn bộ lịch sử chat trên trang chủ không?": "Are you sure you want to delete all chat history on the home page?",
+        "Không thể xóa lịch sử chat trang chủ:": "Unable to delete home page chat history:",
+        "Đang dừng phản hồi...": "Stopping the response...",
+        "Không thể gửi tin nhắn đến ACE:": "Unable to send a message to ACE:",
+        "Dữ liệu lịch sử ACE không đúng định dạng.": "ACE history data has an invalid format.",
+        "Không thể tải lịch sử trò chuyện trên thiết bị này.": "Unable to load chat history on this device.",
+        "Không thể tải trạng thái widget ACE:": "Unable to load ACE widget state:",
+        "Không thể tải lịch sử ACE cũ:": "Unable to load older ACE history:",
+        "Không thể lưu lịch sử trò chuyện trên thiết bị này.": "Unable to save chat history on this device.",
+        "Không thể tải thông tin thành viên:": "Unable to load member information:",
+        "Không tìm thấy workspace được liên kết với tài khoản.": "No workspace linked to this account was found.",
+        "Không tìm thấy workspace của lời mời đã chấp nhận.": "Could not find the workspace for the accepted invitation.",
+        "Database chưa trả về workspace cá nhân vừa tạo.": "The database did not return the newly created personal workspace.",
+        "Không thể tải tutorial:": "Unable to load the tutorial:",
+        "Không thể tải dịch vụ trò chuyện ACE:": "Unable to load the ACE chat service:",
+        "Không thể tải workspace cá nhân:": "Unable to load the personal workspace:",
+        "Không thể khởi tạo sidebar:": "Unable to initialize the sidebar:",
+        "Vòng phụ thuộc:": "Dependency cycle:",
+        "Chưa có ứng viên phù hợp": "No suitable candidates found",
+        "Cần có ít nhất 1 công việc (task) để bắt đầu tạo timeline.": "At least one task is required to create a timeline.",
+        "Không tìm thấy kết nối Supabase. Vui lòng kiểm tra lại cấu hình.": "Supabase connection not found. Please check the configuration.",
+        "Vui lòng đăng nhập để lưu sự kiện.": "Please sign in to save the event.",
+        "Lập kế hoạch tự động bởi AI Assistant": "Automatically planned by the AI assistant",
+        "Tháng 1": "January",
+        "Tháng 2": "February",
+        "Tháng 3": "March",
+        "Tháng 4": "April",
+        "Tháng 5": "May",
+        "Tháng 6": "June",
+        "Tháng 7": "July",
+        "Tháng 8": "August",
+        "Tháng 9": "September",
+        "Tháng 10": "October",
+        "Tháng 11": "November",
+        "Tháng 12": "December",
+        "thành viên": "member",
+        "trưởng nhóm": "team leader",
+        "Lucide chưa được tải!": "Lucide has not loaded!",
+        "Nhập Google Gemini API Key để tùy chỉnh:\n": "Enter your Google Gemini API key to customize:\n",
+        "(Để trống sẽ dùng API Key mặc định)": "(Leave blank to use the default API key)",
+        "Chưa có deadline": "No deadline",
+        "Chưa có ngày on-air": "No on-air date",
+        "Đã hoàn thành / Đã đăng": "Completed / Published",
+        "Đã xong": "Done",
+        "Đang làm": "In progress",
+        "ACE provider cần có hàm sendMessage.": "The ACE provider must implement sendMessage.",
+        "Không thể lưu vai trò menu:": "Unable to save the menu role:",
+        "Đăng nhập thất bại:": "Sign-in failed:",
+        "Đăng ký thất bại:": "Sign-up failed:",
+        "Không thể gửi email đặt lại mật khẩu:": "Unable to send the password reset email:",
+        "Cần đăng nhập để tải lời mời workspace.": "Sign in to load workspace invitations.",
+        "Chưa khởi tạo chức năng tải workspace cá nhân.": "The personal workspace loader has not been initialized.",
+        "Lời mời không còn ở trạng thái chờ phản hồi.": "This invitation is no longer pending.",
+        "Lời mời đã được xử lý hoặc bạn không có quyền cập nhật.": "The invitation has already been processed, or you do not have permission to update it.",
+        "link bài làm": "submission link",
+        "Không thể cập nhật mật khẩu:": "Unable to update the password:",
+        "Chưa đọc": "Unread",
+        "Không thể đọc trạng thái popup thông báo:": "Unable to read the notification popup state:",
+        "Không thể lưu trạng thái popup thông báo:": "Unable to save the notification popup state:",
+        "Không thể đọc trạng thái lịch sử trò chuyện:": "Unable to read the chat history state:",
+        "Không thể lưu trạng thái lịch sử trò chuyện:": "Unable to save the chat history state:",
+        "Không thể xác định tài khoản để tải lịch sử trò chuyện.": "Unable to identify the account for loading chat history.",
+        "Không thể xác định tài khoản để lưu lịch sử trò chuyện.": "Unable to identify the account for saving chat history.",
+        "Không thể xác định tài khoản để tải lịch sử trò chuyện ACE.": "Unable to identify the account for loading ACE chat history.",
+        "Không thể xác định tài khoản để lưu lịch sử trò chuyện ACE.": "Unable to identify the account for saving ACE chat history.",
+        "Không thể xác định tài khoản để xóa lịch sử.": "Unable to identify the account for deleting history.",
+        "Không thể tải lịch sử trò chuyện từ Supabase:": "Unable to load chat history from Supabase:",
+        "Không thể xóa cuộc trò chuyện ACE:": "Unable to delete the ACE conversation:",
+        "Không thể lưu lịch sử trò chuyện ACE:": "Unable to save ACE chat history:",
+        "Không thể đồng bộ lịch sử trò chuyện ACE:": "Unable to sync ACE chat history:",
+        "Không thể tải lịch sử trò chuyện ACE:": "Unable to load ACE chat history:",
+        "Không thể cập nhật lịch sử ACE trên thiết bị:": "Unable to update ACE history on this device:",
+        "Không thể nhập lịch sử ACE vào trạng thái widget:": "Unable to import ACE history into the widget state:",
+        "Không thể đọc vai trò menu đã lưu:": "Unable to read the saved menu role:",
+        "Không thể tải giao diện đã lưu:": "Unable to load the saved appearance:",
+        "Không thể đọc giao diện đã lưu:": "Unable to read the saved appearance:",
+        "Không thể lưu giao diện:": "Unable to save the appearance:",
+        "Không thể lưu thời gian rảnh:": "Unable to save availability:",
+        "Không thể tạo tài khoản thành viên:": "Unable to create the member account:",
+        "Không thể cập nhật thành viên:": "Unable to update the member:",
+        "Không thể xác định cuộc trò chuyện cần xóa.": "Unable to identify the conversation to delete.",
+        "Bạn có chắc chắn muốn xóa toàn bộ lịch sử trò chuyện với ACE không?": "Are you sure you want to delete all ACE chat history?",
+        "Không thể xóa lịch sử trò chuyện ACE:": "Unable to delete ACE chat history:",
+        "Không thể xác định tài khoản để tải workspace.": "Unable to identify the account for loading the workspace.",
+        "Không thể tải dữ liệu của sự kiện đang diễn ra từ cơ sở dữ liệu.": "Unable to load the current event data from the database.",
+        "Chưa có API Key. Vui lòng kiểm tra lại cấu hình.": "No API key is configured. Please check the settings.",
+        "Không nhận được phản hồi từ AI.": "No response was received from the AI.",
+        "API Key không hợp lệ": "Invalid API key",
+        "Không thể kết nối đến Gemini Flash API. Tất cả model hiện đang bận.": "Unable to connect to the Gemini Flash API. All models are currently busy.",
+        "Không thể lưu bảng events (có thể do quyền RLS):": "Unable to save the events table (possibly due to RLS permissions):",
+        "Không thể lưu tasks vào Supabase:": "Unable to save tasks to Supabase:",
+        "Không thể lưu phân công vào Supabase:": "Unable to save assignments to Supabase:",
+        "Vòng phụ thuộc: ": "Dependency cycle: "
     };
 
     const textSources = new WeakMap();
     const attributeSources = new WeakMap();
+    const textRenderedValues = new WeakMap();
+    const attributeRenderedValues = new WeakMap();
     let language = localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "vi";
 
     function normalize(value) {
@@ -575,6 +780,8 @@
 
         let match = key.match(/^(\d+) sự kiện$/);
         if (match) return `${match[1]} events`;
+        match = key.match(/^(\d+) ngày$/);
+        if (match) return `${match[1]} days`;
         match = key.match(/^(\d+) công việc$/);
         if (match) return `${match[1]} ${Number(match[1]) === 1 ? "task" : "tasks"}`;
         match = key.match(/^Bạn có (\d+) thông báo chưa đọc$/);
@@ -701,6 +908,12 @@
         if (match) return `Unable to update password: ${match[1]}`;
         match = key.match(/^Không thể tải dữ liệu lịch sử:\s*(.*)$/);
         if (match) return `Unable to load event history: ${match[1]}`;
+        match = key.match(/^Không thể tải file (tutorial_member|tutorial_leader): HTTP (\d+)$/);
+        if (match) return `Unable to load ${match[1]} tutorial file: HTTP ${match[2]}`;
+        match = key.match(/^(.+?:)\s*(.+)$/);
+        if (match && translations[match[1]]) {
+            return `${translations[match[1]]} ${match[2]}`;
+        }
         match = key.match(/^Không thể tạo sự kiện:\s*(.*)$/);
         if (match) return `Unable to create event: ${match[1]}`;
         match = key.match(/^Không thể hoàn tất sự kiện:\s*(.*)$/);
@@ -717,7 +930,10 @@
     }
 
     function translateTextNode(node) {
-        if (!textSources.has(node)) textSources.set(node, node.nodeValue);
+        const currentValue = node.nodeValue;
+        if (!textSources.has(node) || textRenderedValues.get(node) !== currentValue) {
+            textSources.set(node, currentValue);
+        }
         const source = textSources.get(node);
         const leading = source.match(/^\s*/)?.[0] || "";
         const trailing = source.match(/\s*$/)?.[0] || "";
@@ -728,21 +944,35 @@
             ? "Member"
             : translate(content);
         const nextValue = `${leading}${translated}${trailing}`;
+        textRenderedValues.set(node, nextValue);
         if (node.nodeValue !== nextValue) node.nodeValue = nextValue;
     }
 
     function translateElementAttributes(element) {
         ["placeholder", "title", "aria-label", "alt", "data-prompt"].forEach(attribute => {
-            if (!element.hasAttribute(attribute)) return;
             let sources = attributeSources.get(element);
             if (!sources) {
                 sources = {};
                 attributeSources.set(element, sources);
             }
-            if (!(attribute in sources)) sources[attribute] = element.getAttribute(attribute);
+            let renderedValues = attributeRenderedValues.get(element);
+            if (!renderedValues) {
+                renderedValues = {};
+                attributeRenderedValues.set(element, renderedValues);
+            }
+            if (!element.hasAttribute(attribute)) {
+                delete sources[attribute];
+                delete renderedValues[attribute];
+                return;
+            }
+            const currentValue = element.getAttribute(attribute);
+            if (!(attribute in sources) || renderedValues[attribute] !== currentValue) {
+                sources[attribute] = currentValue;
+            }
             const source = sources[attribute];
             const translated = translate(source);
-            if (element.getAttribute(attribute) !== translated) {
+            renderedValues[attribute] = translated;
+            if (currentValue !== translated) {
                 element.setAttribute(attribute, translated);
             }
         });
@@ -808,6 +1038,10 @@
                 translateTextNode(record.target);
                 return;
             }
+            if (record.type === "attributes") {
+                translateElementAttributes(record.target);
+                return;
+            }
             record.addedNodes.forEach(node => {
                 if (node.nodeType === Node.TEXT_NODE) translateTextNode(node);
                 else if (node.nodeType === Node.ELEMENT_NODE) translateTree(node);
@@ -819,7 +1053,9 @@
         observer.observe(document.documentElement, {
             childList: true,
             characterData: true,
-            subtree: true
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["placeholder", "title", "aria-label", "alt", "data-prompt"]
         });
     }
 
