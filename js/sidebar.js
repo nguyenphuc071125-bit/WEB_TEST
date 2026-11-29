@@ -794,6 +794,60 @@ window.AIConversationStore = {
     }
 };
 
+window.ACEWidgetStateStore = {
+    async load(userId) {
+        const client = window.supabaseClient;
+        if (!client?.from || !userId) {
+            throw new Error("Không thể xác định tài khoản để tải lịch sử trò chuyện ACE.");
+        }
+
+        const { data, error } = await client
+            .from("user_widget_state")
+            .select("conversations")
+            .eq("user_id", userId)
+            .maybeSingle();
+        if (error) throw error;
+
+        return Array.isArray(data?.conversations) ? data.conversations : [];
+    },
+
+    async saveAll(userId, conversations) {
+        const client = window.supabaseClient;
+        if (!client?.from || !userId) {
+            throw new Error("Không thể xác định tài khoản để lưu lịch sử trò chuyện ACE.");
+        }
+
+        const { error } = await client
+            .from("user_widget_state")
+            .upsert({
+                user_id: userId,
+                is_first_chat: false,
+                last_visit: new Date().toISOString(),
+                conversations: Array.isArray(conversations) ? conversations : []
+            }, { onConflict: "user_id" });
+        if (error) throw error;
+    },
+
+    async save(userId, conversation) {
+        const savedConversations = await this.load(userId);
+        const conversations = [
+            conversation,
+            ...savedConversations.filter(item => item?.id !== conversation.id)
+        ].slice(0, 20);
+        await this.saveAll(userId, conversations);
+    },
+
+    async remove(userId, conversationId) {
+        const savedConversations = await this.load(userId);
+        const conversations = savedConversations.filter(item => item?.id !== conversationId);
+        await this.saveAll(userId, conversations);
+    },
+
+    async removeAll(userId) {
+        await this.saveAll(userId, []);
+    }
+};
+
 window.loadChatHistory = async function (user) {
     if (!user?.id) {
         window.renderChatHistory([]);
@@ -824,15 +878,19 @@ window.loadChatHistory = async function (user) {
     }
 };
 
-function loadGeminiApi() {
-    if (window.GeminiApi) return Promise.resolve();
+function loadSidebarScript(src) {
     return new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = "../js/gemini-api.js";
+        script.src = src;
         script.onload = resolve;
-        script.onerror = () => reject(new Error("Không tải được js/gemini-api.js."));
+        script.onerror = () => reject(new Error(`Không tải được ${src}.`));
         document.head.appendChild(script);
     });
+}
+
+async function loadACEChatService() {
+    if (!window.ACEChatService) await loadSidebarScript("../js/ace-chat-service.js");
+    await window.ACEChatService.initialize();
 }
 
 async function initializeAceChatbot(container, user) {
@@ -852,9 +910,8 @@ async function initializeAceChatbot(container, user) {
     const sendButton = container.querySelector("#aceChatbotSendButton");
     const status = container.querySelector("#aceChatbotStatus");
     const statusText = container.querySelector("#aceChatbotStatusText");
-    const keySetupLink = container.querySelector("#aceChatbotKeySetupLink");
     if (!widget || !launcher || !panel || !historyToggle || !historyView ||
-        !historyEmpty || !historyList || !statusText || !keySetupLink ||
+        !historyEmpty || !historyList || !statusText ||
         !minimizeButton || !resetButton ||
         !messages || !form || !input || !sendButton || !status || !user?.id) return;
 
@@ -868,11 +925,15 @@ async function initializeAceChatbot(container, user) {
     let requestController = null;
     let historyStorageError = "";
 
-    const setStatus = (message, showKeySetupLink = false) => {
+    const setStatus = message => {
         statusText.textContent = message;
-        keySetupLink.hidden = !showKeySetupLink;
-        status.hidden = !message && !showKeySetupLink;
+        status.hidden = !message;
     };
+    const getProviderStatus = () => {
+        if (!window.ACEChatService) return "Không tải được dịch vụ trò chuyện của ACE.";
+        return window.ACEChatService.getUnavailableMessage();
+    };
+    const setIdleStatus = () => setStatus(historyStorageError || getProviderStatus());
     const renderHistory = () => {
         historyList.replaceChildren();
         historyEmpty.hidden = conversations.length > 0;
@@ -906,7 +967,7 @@ async function initializeAceChatbot(container, user) {
                 currentMessages.forEach(message => appendMessage(message.role, message.content));
                 messages.querySelector(".ace-chatbot-suggestions")?.setAttribute("hidden", "");
                 setHistoryView(false);
-                setStatus("");
+                setIdleStatus();
             });
 
             const deleteButton = document.createElement("button");
@@ -923,6 +984,7 @@ async function initializeAceChatbot(container, user) {
 
                 try {
                     await window.AIConversationStore.remove(user.id, conversation.id);
+                    await window.ACEWidgetStateStore.remove(user.id, conversation.id);
                     conversations = conversations.filter(item => item.id !== conversation.id);
                     localStorage.setItem(storageKey, JSON.stringify(conversations));
                     if (currentConversationId === conversation.id) {
@@ -932,7 +994,7 @@ async function initializeAceChatbot(container, user) {
                         messages.innerHTML = initialMessages;
                     }
                     renderHistory();
-                    setStatus("");
+                    setIdleStatus();
                 } catch (error) {
                     console.error("Không thể xóa cuộc trò chuyện ACE:", error);
                     setStatus(`Không thể xóa cuộc trò chuyện: ${error.message || "Lỗi Supabase."}`);
@@ -966,7 +1028,7 @@ async function initializeAceChatbot(container, user) {
         renderHistory();
 
         try {
-            await window.AIConversationStore.save(user.id, conversation);
+            await window.ACEWidgetStateStore.save(user.id, conversation);
             historyStorageError = "";
             return true;
         } catch (error) {
@@ -977,9 +1039,12 @@ async function initializeAceChatbot(container, user) {
         }
     };
     const syncComposer = () => {
-        const hasApiKey = window.GeminiApi?.hasApiKey() === true;
-        input.disabled = isSending || !hasApiKey;
-        sendButton.disabled = isSending || !hasApiKey;
+        const canSend = window.ACEChatService?.isAvailable() === true;
+        input.disabled = isSending || !canSend;
+        sendButton.disabled = isSending || !canSend;
+        widget.querySelectorAll("[data-prompt]").forEach(button => {
+            button.disabled = isSending || !canSend;
+        });
         historyToggle.disabled = isSending;
         resetButton.disabled = false;
         resetButton.setAttribute("aria-label", isSending ? "Dừng phản hồi" : "Bắt đầu lại");
@@ -1027,6 +1092,7 @@ async function initializeAceChatbot(container, user) {
 
         try {
             await window.AIConversationStore.removeAll(user.id, "ace");
+            await window.ACEWidgetStateStore.removeAll(user.id);
             conversations = [];
             currentConversationId = null;
             currentMessages.length = 0;
@@ -1034,7 +1100,7 @@ async function initializeAceChatbot(container, user) {
             localStorage.setItem(storageKey, JSON.stringify(conversations));
             messages.innerHTML = initialMessages;
             renderHistory();
-            setStatus("");
+            setIdleStatus();
         } catch (error) {
             console.error("Không thể xóa lịch sử trò chuyện ACE:", error);
             setStatus(`Không thể xóa lịch sử: ${error.message || "Lỗi Supabase."}`);
@@ -1053,20 +1119,20 @@ async function initializeAceChatbot(container, user) {
         input.value = "";
         input.style.height = "";
         setHistoryView(false);
-        const hasApiKey = window.GeminiApi?.hasApiKey() === true;
-        setStatus(hasApiKey ? "" : "Chưa có Gemini API key.", !hasApiKey);
+        setIdleStatus();
         syncComposer();
     });
     widget.addEventListener("click", event => {
         if (!(event.target instanceof Element)) return;
         const promptButton = event.target.closest("[data-prompt]");
-        if (isSending || !promptButton || !widget.contains(promptButton)) return;
+        if (isSending || !promptButton || !widget.contains(promptButton) ||
+            window.ACEChatService?.isAvailable() !== true) return;
         input.value = promptButton.dataset.prompt || "";
-        setStatus("");
+        setIdleStatus();
         input.focus();
     });
     input.addEventListener("input", () => {
-        setStatus("");
+        setIdleStatus();
         input.style.height = "37px";
         input.style.height = `${Math.min(input.scrollHeight, 96)}px`;
     });
@@ -1079,8 +1145,8 @@ async function initializeAceChatbot(container, user) {
         event.preventDefault();
         const promptText = input.value.trim();
         if (!promptText || isSending) return;
-        if (!window.GeminiApi?.hasApiKey()) {
-            setStatus("Chưa có Gemini API key.", true);
+        if (!window.ACEChatService?.isAvailable()) {
+            setIdleStatus();
             return;
         }
 
@@ -1089,7 +1155,7 @@ async function initializeAceChatbot(container, user) {
         requestController = controller;
         input.value = "";
         input.style.height = "";
-        setStatus("ACE đang kết nối Gemini...");
+        setStatus("ACE đang gửi yêu cầu...");
         isSending = true;
         syncComposer();
         appendMessage("user", promptText);
@@ -1097,7 +1163,7 @@ async function initializeAceChatbot(container, user) {
         await persistCurrentConversation();
         messages.querySelector(".ace-chatbot-suggestions")?.setAttribute("hidden", "");
         try {
-            const result = await window.GeminiApi.generate(promptText, history, {
+            const result = await window.ACEChatService.sendMessage(promptText, history, {
                 signal: controller.signal
             });
 
@@ -1107,13 +1173,13 @@ async function initializeAceChatbot(container, user) {
             );
             appendMessage("assistant", result.reply);
             currentMessages.push({ role: "assistant", content: result.reply });
-            if (await persistCurrentConversation()) setStatus("");
+            if (await persistCurrentConversation()) setStatus(getProviderStatus());
         } catch (error) {
             if (controller.signal.aborted) {
                 setStatus("Đã dừng phản hồi.");
             } else {
                 console.error("Không thể gửi tin nhắn đến ACE:", error);
-                setStatus(`Không thể kết nối Gemini: ${error.message || "Lỗi không xác định."}`);
+                setStatus(`Không thể gửi tin nhắn: ${error.message || "Lỗi không xác định."}`);
             }
         } finally {
             requestController = null;
@@ -1124,6 +1190,10 @@ async function initializeAceChatbot(container, user) {
     });
     document.addEventListener("keydown", event => {
         if (event.key === "Escape" && !panel.hidden) setOpen(false);
+    });
+    window.addEventListener("ace-chat-provider-changed", () => {
+        syncComposer();
+        if (!isSending) setIdleStatus();
     });
     historyEmpty.hidden = false;
     let localConversations = [];
@@ -1150,45 +1220,62 @@ async function initializeAceChatbot(container, user) {
         console.error("Không thể tải lịch sử trò chuyện ACE:", error);
         historyStorageError = "Không thể tải lịch sử trò chuyện trên thiết bị này.";
     }
+    let widgetConversations = [];
     try {
-        const cloudConversations = (await window.AIConversationStore.list(user.id))
+        widgetConversations = await window.ACEWidgetStateStore.load(user.id);
+    } catch (error) {
+        console.error("Không thể tải trạng thái widget ACE:", error);
+        historyStorageError = `Không thể tải lịch sử từ tài khoản: ${error.message || "Lỗi Supabase."}`;
+    }
+
+    let legacyConversations = [];
+    try {
+        legacyConversations = (await window.AIConversationStore.list(user.id))
             .filter(conversation => conversation.id.startsWith("ace_"));
-        const merged = new Map(cloudConversations.map(conversation => [conversation.id, conversation]));
-        for (const localConversation of localConversations) {
-            const cloudConversation = merged.get(localConversation.id);
-            const localUpdatedAt = Date.parse(localConversation.updatedAt || "");
-            const cloudUpdatedAt = Date.parse(cloudConversation?.updatedAt || "");
-            if (!cloudConversation || localUpdatedAt > cloudUpdatedAt) {
-                merged.set(localConversation.id, localConversation);
-                await window.AIConversationStore.save(user.id, localConversation);
-            }
+    } catch (error) {
+        console.error("Không thể tải lịch sử ACE cũ:", error);
+        historyStorageError ||= `Không thể nhập lịch sử ACE cũ: ${error.message || "Lỗi Supabase."}`;
+    }
+
+    const merged = new Map();
+    for (const conversation of [
+        ...widgetConversations,
+        ...legacyConversations,
+        ...localConversations
+    ]) {
+        if (!conversation?.id || !Array.isArray(conversation.messages)) continue;
+        const existing = merged.get(conversation.id);
+        const conversationUpdatedAt = Date.parse(conversation.updatedAt || "") || 0;
+        const existingUpdatedAt = Date.parse(existing?.updatedAt || "") || 0;
+        if (!existing ||
+            conversationUpdatedAt > existingUpdatedAt) {
+            merged.set(conversation.id, conversation);
         }
-        conversations = [...merged.values()]
-            .sort((a, b) => Date.parse(b.updatedAt || "") - Date.parse(a.updatedAt || ""))
-            .slice(0, 20);
+    }
+    conversations = [...merged.values()]
+        .sort((a, b) =>
+            (Date.parse(b.updatedAt || "") || 0) - (Date.parse(a.updatedAt || "") || 0)
+        )
+        .slice(0, 20);
+
+    try {
         localStorage.setItem(storageKey, JSON.stringify(conversations));
     } catch (error) {
-        console.error("Không thể tải/đồng bộ lịch sử trò chuyện ACE:", error);
-        historyStorageError = `Không thể đồng bộ lịch sử với tài khoản: ${error.message || "Lỗi Supabase."}`;
-        conversations = localConversations.slice(0, 20);
+        console.error("Không thể cập nhật lịch sử ACE trên thiết bị:", error);
+        historyStorageError ||= "Không thể lưu lịch sử trò chuyện trên thiết bị này.";
+    }
+    if (conversations.length &&
+        JSON.stringify(conversations) !== JSON.stringify(widgetConversations)) {
+        try {
+            await window.ACEWidgetStateStore.saveAll(user.id, conversations);
+        } catch (error) {
+            console.error("Không thể nhập lịch sử ACE vào trạng thái widget:", error);
+            historyStorageError = `Không thể đồng bộ lịch sử với tài khoản: ${error.message || "Lỗi Supabase."}`;
+        }
     }
     renderHistory();
     syncComposer();
-    const hasApiKey = window.GeminiApi?.hasApiKey() === true;
-    const showKeySetupLink = Boolean(window.GeminiApi) && !hasApiKey;
-    setStatus(historyStorageError || (window.GeminiApi
-        ? hasApiKey
-            ? ""
-            : "Chưa có Gemini API key."
-        : "Không tải được Gemini API client."), showKeySetupLink);
-    window.addEventListener("pageshow", () => {
-        if (isSending || !window.GeminiApi) return;
-        const hasCurrentKey = window.GeminiApi.hasApiKey();
-        syncComposer();
-        setStatus(historyStorageError || (hasCurrentKey
-            ? ""
-            : "Chưa có Gemini API key."), !hasCurrentKey);
-    });
+    setIdleStatus();
 }
 
 window.loadAppUser = async function () {
@@ -1492,9 +1579,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
             await window.loadChatHistory(user);
             try {
-                await loadGeminiApi();
+                await loadACEChatService();
             } catch (error) {
-                console.error("Không thể tải Gemini API client:", error);
+                console.error("Không thể tải dịch vụ trò chuyện ACE:", error);
             }
             await initializeAceChatbot(container, user);
             window.renderAppUser(user);
