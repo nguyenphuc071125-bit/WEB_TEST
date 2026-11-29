@@ -1046,11 +1046,27 @@ function initializeKeyConfigButton() {
 
 function updateEventCardUI(event) {
     if (!event || !DOM.activeEventCard) return;
+    const eventStatus = String(event.status || "").toLowerCase();
     const isCompleted = event.is_completed === true ||
-        String(event.status || "").toLowerCase() === "completed";
-    const isCurrentEvent = !isCompleted && String(event.status || "").toLowerCase() === "active";
+        eventStatus === "completed";
+    const startDate = String(event.first_on_air_date || "").slice(0, 10);
+    const endDate = String(event.last_on_air_date || "").slice(0, 10);
+    const hasDateRange = /^\d{4}-\d{2}-\d{2}$/.test(startDate) &&
+        /^\d{4}-\d{2}-\d{2}$/.test(endDate);
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const isCurrentEvent = !isCompleted && (hasDateRange
+        ? startDate <= today && today <= endDate
+        : eventStatus === "active");
+    const isPastEvent = hasDateRange && endDate < today;
+    const isUpcomingEvent = hasDateRange && startDate > today;
     DOM.activeEventCard.classList.toggle("is-not-current", !isCurrentEvent);
     const isLeader = canCreateEvent();
+
+    const badgeLabel = DOM.activeEventCard.querySelector(".active-event-badge-label");
+    if (badgeLabel) {
+        badgeLabel.textContent = isCurrentEvent ? "Sự kiện hiện tại" : "Sự kiện đang chọn";
+    }
 
     if (DOM.activeEventName) {
         DOM.activeEventName.textContent = `${event.event_label} (${event.event_id})`;
@@ -1072,7 +1088,15 @@ function updateEventCardUI(event) {
     }
 
     if (DOM.activeEventStatus) {
-        DOM.activeEventStatus.textContent = isCompleted ? "Đã hoàn tất" : "Đang diễn ra";
+        DOM.activeEventStatus.textContent = isCompleted
+            ? "Đã hoàn tất"
+            : isCurrentEvent
+                ? "Đang diễn ra"
+                : isPastEvent
+                    ? "Đã diễn ra"
+                    : isUpcomingEvent
+                        ? "Sắp diễn ra"
+                        : "Đang chọn";
         DOM.activeEventStatus.classList.toggle("is-completed", isCompleted);
     }
 
