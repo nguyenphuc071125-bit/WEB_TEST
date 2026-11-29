@@ -844,7 +844,10 @@ async function refreshTaskAttachments(task) {
     );
     const productList = document.getElementById("submissionLinkSaved");
     if (productList) {
-        productList.innerHTML = renderSavedAttachments(task.attachments, hasAssignment);
+        productList.innerHTML = renderSavedAttachments(
+            task.attachments,
+            hasAssignment || state.isTeamLeader
+        );
         refreshIcons();
     }
 }
@@ -865,7 +868,8 @@ function renderSavedAttachments(attachments, canDelete = true) {
                 ? `<a class="attachment-item" href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer">${content}</a>`
                 : `<div class="attachment-item">${content}</div>`;
             const deleteButton = canDelete && attachment.attachment_id &&
-                String(attachment.uploaded_by) === String(state.memberId)
+                (state.isTeamLeader ||
+                    String(attachment.uploaded_by) === String(state.memberId))
                 ? `<button type="button" class="attachment-delete" data-delete-attachment="${escapeHTML(attachment.attachment_id)}" aria-label="Xóa ${escapeHTML(attachment.file_name || "link bài làm")}">Xóa</button>`
                 : "";
 
@@ -1320,7 +1324,10 @@ function renderTaskDetail(task) {
             </li>`;
         }).join("")
         : '<p class="attachment-empty">Công việc chưa có phân công.</p>';
-    const savedAttachments = renderSavedAttachments(attachments, hasAssignment);
+    const savedAttachments = renderSavedAttachments(
+        attachments,
+        hasAssignment || state.isTeamLeader
+    );
 
     el.detailContent.innerHTML = `
         <button type="button" class="detail-back-button" data-back-task ${state.detailHistory.length ? "" : "hidden"}>
@@ -1563,11 +1570,12 @@ async function saveTaskSubmissionLink(event) {
 
 async function deleteTaskAttachment(attachmentId, button) {
     const task = state.selectedTask;
-    if (!task || !state.memberId) return;
+    if (!task || (!state.isTeamLeader && !state.memberId)) return;
 
     const attachment = (task.attachments || []).find(item =>
         String(item.attachment_id) === String(attachmentId) &&
-        String(item.uploaded_by) === String(state.memberId)
+        (state.isTeamLeader ||
+            String(item.uploaded_by) === String(state.memberId))
     );
     if (!attachment || !window.confirm(`Xóa link "${attachment.file_name || "Link bài làm"}"?`)) return;
 
@@ -1580,7 +1588,7 @@ async function deleteTaskAttachment(attachmentId, button) {
             .from("task_attachments")
             .delete()
             .eq("attachment_id", attachment.attachment_id)
-            .eq("uploaded_by", state.memberId)
+            .eq("task_id", task.id)
             .select("attachment_id");
 
         if (error) throw error;
@@ -1591,17 +1599,33 @@ async function deleteTaskAttachment(attachmentId, button) {
         task.attachments = task.attachments.filter(item =>
             String(item.attachment_id) !== String(attachmentId)
         );
-        document.getElementById("submissionLinkSaved").innerHTML =
-            renderSavedAttachments(task.attachments);
-        message.textContent = "Đã xóa link bài làm.";
-        message.classList.remove("is-error");
-        message.classList.add("is-success");
+        const productList = document.getElementById("submissionLinkSaved");
+        if (productList) {
+            const hasAssignment = task.assignments.some(assignment =>
+                String(assignment.member_id) === String(state.memberId)
+            );
+            productList.innerHTML = renderSavedAttachments(
+                task.attachments,
+                hasAssignment || state.isTeamLeader
+            );
+        }
+        if (message) {
+            message.textContent = "Đã xóa link bài làm.";
+            message.classList.remove("is-error");
+            message.classList.add("is-success");
+        } else {
+            window.alert("Đã xóa link bài làm.");
+        }
         refreshIcons();
     } catch (error) {
         console.error("Lỗi xóa link bài làm:", error);
-        message.textContent = `Không thể xóa link bài làm: ${error.message}`;
-        message.classList.remove("is-success");
-        message.classList.add("is-error");
+        if (message) {
+            message.textContent = `Không thể xóa link bài làm: ${error.message}`;
+            message.classList.remove("is-success");
+            message.classList.add("is-error");
+        } else {
+            window.alert(`Không thể xóa link bài làm: ${error.message}`);
+        }
         button.disabled = false;
         button.textContent = "Xóa";
     }

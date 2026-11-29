@@ -1248,10 +1248,16 @@
             dateStyle: "medium", timeStyle: "short"
           }).format(createdAt)
           : "Chưa rõ ngày cập nhật";
+        const deleteButton = state.isTeamLeader && attachment.attachment_id
+          ? `<button type="button" class="task-attachment-delete"
+              data-delete-task-product="${esc(attachment.attachment_id)}"
+              aria-label="Xóa ${esc(label)}">Xóa</button>`
+          : "";
         return `<div class="task-attachment-row">
           ${url
             ? `<a class="attachment-item task-submission-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link"></i><span><strong>${esc(label)}</strong><small>${esc(timestamp)}</small></span></a>`
             : `<div class="attachment-item task-submission-link is-invalid"><i data-lucide="file-warning"></i><span><strong>${esc(label)}</strong><small>Liên kết không hợp lệ</small></span></div>`}
+          ${deleteButton}
         </div>`;
       }).join("")}</div>`
       : '<p class="attachment-empty">Chưa có sản phẩm hoặc link nào được lưu cho công việc.</p>';
@@ -1268,6 +1274,46 @@
     const productList = dom.detail.querySelector("#taskProductList");
     if (productList) productList.innerHTML = renderTaskProducts(task.attachments);
     if (window.lucide) window.lucide.createIcons();
+  }
+
+  async function deleteTaskProduct(attachmentId, button) {
+    const task = state.selected;
+    if (!state.isTeamLeader || !task) return;
+
+    const attachment = (task.attachments || []).find(item =>
+      String(item.attachment_id) === String(attachmentId)
+    );
+    if (!attachment ||
+        !window.confirm(`Xóa sản phẩm "${attachment.file_name || "Sản phẩm công việc"}"?`)) return;
+
+    button.disabled = true;
+    button.textContent = "Đang xóa...";
+
+    try {
+      const { data, error } = await state.db.from("task_attachments")
+        .delete()
+        .eq("attachment_id", attachment.attachment_id)
+        .eq("task_id", task.task_id)
+        .select("attachment_id");
+      if (error) throw error;
+      if (!data?.length) {
+        throw new Error("Không xóa được sản phẩm. Hãy kiểm tra quyền truy cập.");
+      }
+
+      task.attachments = task.attachments.filter(item =>
+        String(item.attachment_id) !== String(attachmentId)
+      );
+      if (state.selected === task) {
+        const productList = dom.detail.querySelector("#taskProductList");
+        if (productList) productList.innerHTML = renderTaskProducts(task.attachments);
+        if (window.lucide) window.lucide.createIcons();
+      }
+    } catch (error) {
+      console.error("Không thể xóa sản phẩm của công việc:", error);
+      window.alert(`Không thể xóa sản phẩm: ${error.message}`);
+      button.disabled = false;
+      button.textContent = "Xóa";
+    }
   }
 
   function openDetail(taskId, navigation = "root") {
@@ -1469,6 +1515,11 @@
       }
     });
     dom.detail?.addEventListener("click", event => {
+      const deleteProductButton = event.target.closest("[data-delete-task-product]");
+      if (deleteProductButton) {
+        deleteTaskProduct(deleteProductButton.dataset.deleteTaskProduct, deleteProductButton);
+        return;
+      }
       const mentionSuggestion = event.target.closest(".comment-mention-suggestion");
       if (mentionSuggestion) {
         insertTaskCommentMention(mentionSuggestion);

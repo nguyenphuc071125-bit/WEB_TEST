@@ -221,7 +221,6 @@
         "Đánh dấu hoàn thành": "Mark as complete",
         "Cập nhật trạng thái công việc được giao cho bạn.": "Update the status of a task assigned to you.",
         "Công việc được giao": "Assigned task",
-        "Chỉ trạng thái được lưu trong dữ liệu hiện tại; ghi chú, tệp đính kèm và phần trăm tiến độ chưa có trong database.": "Only the status is currently stored; notes, attachments, and progress percentage are not available in the database.",
         "Lưu cập nhật": "Save changes",
         "Vai trò": "Role",
         "Tìm kiếm công việc...": "Search tasks...",
