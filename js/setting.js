@@ -24,6 +24,103 @@ document.addEventListener("DOMContentLoaded", async () => {
     const changePasswordButton = document.getElementById("changePasswordButton");
     const signOutButton = document.getElementById("signOutButton");
 
+    const notificationSettings = {
+        newTasks: document.getElementById("notifyNewTasks"),
+        deadlines: document.getElementById("notifyDeadlines"),
+        leadHours: document.getElementById("reminderLeadHours"),
+        reminderTime: document.getElementById("reminderTime"),
+        overdue: document.getElementById("notifyOverdue"),
+        language: document.getElementById("settingsLanguage"),
+        options: document.getElementById("reminderOptions"),
+        preview: document.getElementById("reminderPreview"),
+        save: document.getElementById("saveNotificationSettings"),
+        cancel: document.getElementById("cancelNotificationSettings"),
+        reset: document.getElementById("resetNotificationSettings"),
+        status: document.getElementById("notificationSaveStatus")
+    };
+    const defaultNotificationSettings = {
+        notify_new_tasks: true,
+        notify_deadlines: true,
+        reminder_lead_hours: 24,
+        reminder_time: "08:00",
+        notify_overdue: true,
+        language: window.AppI18n?.language || "vi"
+    };
+    let savedNotificationSettings = { ...defaultNotificationSettings };
+
+    function readNotificationSettings() {
+        return {
+            notify_new_tasks: notificationSettings.newTasks.checked,
+            notify_deadlines: notificationSettings.deadlines.checked,
+            reminder_lead_hours: Number(notificationSettings.leadHours.value),
+            reminder_time: notificationSettings.reminderTime.value || "08:00",
+            notify_overdue: notificationSettings.overdue.checked,
+            language: notificationSettings.language.value === "en" ? "en" : "vi"
+        };
+    }
+
+    function applyNotificationSettings(settings) {
+        notificationSettings.newTasks.checked = settings.notify_new_tasks;
+        notificationSettings.deadlines.checked = settings.notify_deadlines;
+        notificationSettings.leadHours.value = String(settings.reminder_lead_hours);
+        notificationSettings.reminderTime.value = String(settings.reminder_time || "08:00").slice(0, 5);
+        notificationSettings.overdue.checked = settings.notify_overdue;
+        notificationSettings.language.value = settings.language === "en" ? "en" : "vi";
+        notificationSettings.options.hidden = !settings.notify_deadlines;
+        notificationSettings.preview.textContent = settings.language === "en"
+            ? `Every day at ${notificationSettings.reminderTime.value}, remind me about tasks due within the next ${settings.reminder_lead_hours} hours.`
+            : `Mỗi ngày lúc ${notificationSettings.reminderTime.value}, nhắc công việc đến hạn trong ${settings.reminder_lead_hours} giờ tới.`;
+    }
+
+    async function loadNotificationSettings() {
+        const { data, error } = await client
+            .from("user_notification_preferences")
+            .select("notify_new_tasks, notify_deadlines, reminder_lead_hours, reminder_time, notify_overdue, language")
+            .eq("user_id", user.id)
+            .maybeSingle();
+        if (error) throw error;
+        savedNotificationSettings = { ...defaultNotificationSettings, ...(data || {}) };
+        savedNotificationSettings.reminder_time = String(savedNotificationSettings.reminder_time).slice(0, 5);
+        applyNotificationSettings(savedNotificationSettings);
+        window.AppI18n?.setLanguage(savedNotificationSettings.language);
+    }
+
+    if (notificationSettings.save) {
+        notificationSettings.save.addEventListener("click", async () => {
+            showMessage("notificationSaveStatus", "Đang lưu…");
+            notificationSettings.save.disabled = true;
+            try {
+                const settings = readNotificationSettings();
+                const { error } = await client
+                    .from("user_notification_preferences")
+                    .upsert({ user_id: user.id, ...settings }, { onConflict: "user_id" });
+                if (error) throw error;
+                savedNotificationSettings = settings;
+                applyNotificationSettings(settings);
+                window.AppI18n?.setLanguage(settings.language);
+                showMessage("notificationSaveStatus", "Đã lưu cài đặt thông báo.", "success");
+            } catch (error) {
+                showMessage("notificationSaveStatus", `Không lưu được cài đặt: ${error.message}`, "error");
+            } finally {
+                notificationSettings.save.disabled = false;
+            }
+        });
+    }
+
+    const cancelNotificationChanges = () => {
+        applyNotificationSettings(savedNotificationSettings);
+        window.AppI18n?.setLanguage(savedNotificationSettings.language);
+        showMessage("notificationSaveStatus", "Đã khôi phục cài đặt đã lưu.");
+    };
+    notificationSettings.cancel?.addEventListener("click", cancelNotificationChanges);
+    notificationSettings.reset?.addEventListener("click", cancelNotificationChanges);
+    [notificationSettings.leadHours, notificationSettings.reminderTime].forEach(input =>
+        input?.addEventListener("change", () => applyNotificationSettings(readNotificationSettings()))
+    );
+    notificationSettings.deadlines?.addEventListener("change", () => {
+        notificationSettings.options.hidden = !notificationSettings.deadlines.checked;
+    });
+
     function showMessage(id, message, type = "") {
         const element = document.getElementById(id);
         if (!element) return;
@@ -46,6 +143,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const appUser = window.loadAppUser
         ? await window.loadAppUser()
         : null;
+
+    try {
+        await loadNotificationSettings();
+    } catch (error) {
+        console.error("Unable to load notification settings:", error);
+        showMessage("notificationSaveStatus", `Không tải được cài đặt thông báo: ${error.message}`, "error");
+    }
     const metadata = user.user_metadata || {};
     displayNameInput.value = appUser?.name || metadata.full_name || metadata.name || "";
     emailInput.value = user.email || "";

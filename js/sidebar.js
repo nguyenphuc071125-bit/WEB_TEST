@@ -361,6 +361,25 @@ async function initializeAppNotificationCenter(user, container) {
 
     try {
         await loadNotifications();
+        const { data: preferencesRow, error: preferencesError } = await client
+            .from("user_notification_preferences")
+            .select("notify_new_tasks, notify_deadlines, reminder_lead_hours, reminder_time, notify_overdue")
+            .eq("user_id", userId)
+            .maybeSingle();
+        if (preferencesError) throw preferencesError;
+        const preferences = {
+            notify_new_tasks: true,
+            notify_deadlines: true,
+            reminder_lead_hours: 24,
+            reminder_time: "08:00",
+            notify_overdue: true,
+            ...(preferencesRow || {})
+        };
+        const now = new Date();
+        const vnTime = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        }).format(now);
+        const isReminderTime = vnTime >= String(preferences.reminder_time).slice(0, 5);
         const generated = [];
         let activeTaskIds = [];
         if (user.memberId) {
@@ -421,7 +440,7 @@ async function initializeAppNotificationCenter(user, container) {
                 const deadlineKey = task.package_deadline_at ||
                     `${task.package_deadline_date || ""}T${task.package_deadline_time || ""}`;
 
-                if (previousTaskIds && !previousTaskIds.has(taskId) && isIncomplete) {
+                if (preferences.notify_new_tasks && previousTaskIds && !previousTaskIds.has(taskId) && isIncomplete) {
                     generated.push({
                         task_id: taskId,
                         type: "task_assigned",
@@ -434,10 +453,19 @@ async function initializeAppNotificationCenter(user, container) {
                 if (!isIncomplete) return;
                 const deadlineState = getTaskDeadlineState(task);
                 if (!deadlineState) return;
-
-                const type = deadlineState.type === "overdue"
-                    ? "deadline_overdue"
-                    : "deadline_reminder";
+                const type = deadlineState.type === "overdue" ? "deadline_overdue" : "deadline_reminder";
+                if (type === "deadline_overdue" && !preferences.notify_overdue) return;
+                if (type === "deadline_reminder") {
+                    if (!preferences.notify_deadlines || !isReminderTime) return;
+                    const rawTimestamp = String(task.package_deadline_at || "");
+                    const hasTimestamp = /^\d{4}-\d{2}-\d{2}T/.test(rawTimestamp);
+                    const deadlineAt = hasTimestamp
+                        ? new Date(rawTimestamp)
+                        : new Date(`${task.package_deadline_date || rawTimestamp.slice(0, 10)}T${String(task.package_deadline_time || "23:59").slice(0, 5)}:00+07:00`);
+                    if (Number.isNaN(deadlineAt.getTime())) return;
+                    const hoursRemaining = (deadlineAt.getTime() - now.getTime()) / 3600000;
+                    if (hoursRemaining < 0 || hoursRemaining > Number(preferences.reminder_lead_hours)) return;
+                }
                 const message = deadlineState.type === "overdue"
                     ? `${title} đã quá hạn (${formatNotificationDeadline(task)}).`
                     : `${title} sắp đến hạn (${formatNotificationDeadline(task)}).`;
