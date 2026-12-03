@@ -1,0 +1,295 @@
+
+<aside class="sidebar">
+
+    <!-- Logo và tên ứng dụng -->
+    <button class="sidebar-brand" id="sidebarBrandToggle" type="button"
+            aria-label="Thu gọn sidebar" aria-controls="sidebar-container"
+            aria-expanded="true"
+            title="Thu gọn sidebar">
+        <div class="brand-icon">
+            <img src="../assets/logo-pink-nobackground.png" alt="AECPT">
+        </div>
+        <span>AECPT</span>
+        <i data-lucide="x" class="sidebar-mobile-close-icon" aria-hidden="true"></i>
+    </button>
+
+    <p class="workspace-name" id="sidebarWorkspaceName">Workspace for Multimedia</p>
+
+    <!-- Menu điều hướng -->
+    <nav class="sidebar-menu">
+
+        <a href="dashboard.html" class="menu-item" data-page="dashboard" hidden>
+            <i data-lucide="house"></i>
+            <span>Trang chủ</span>
+        </a>
+
+        <a href="my-tasks.html" class="menu-item" data-page="my-tasks">
+            <i data-lucide="circle-check"></i>
+            <span>Công việc của tôi</span>
+        </a>
+
+        <a href="task-list.html" class="menu-item" data-page="task-list">
+            <i data-lucide="list-todo"></i>
+            <span>Danh sách công việc</span>
+        </a>
+
+        <a href="task-calendar.html" class="menu-item" data-page="task-calendar">
+            <i data-lucide="calendar-days"></i>
+            <span>Lịch & Deadline</span>
+        </a>
+
+        <a href="members.html" class="menu-item" data-page="members">
+            <i data-lucide="users"></i>
+            <span>Thành viên</span>
+        </a>
+
+        <a href="history.html" class="menu-item" data-page="history">
+            <i data-lucide="history"></i>
+            <span>Lịch sử</span>
+        </a>
+
+    </nav>
+
+    <!-- Lịch sử trò chuyện với AI -->
+    <div class="chat-history" id="chatHistorySection" hidden>
+        <div class="chat-history-header">
+            <button class="chat-history-toggle" id="chatHistoryToggle" type="button"
+                    aria-controls="chatHistoryList" aria-expanded="true">
+                <span class="section-label">LỊCH SỬ TRÒ CHUYỆN</span>
+                <i data-lucide="chevron-up"></i>
+            </button>
+            <button class="chat-history-clear" id="chatHistoryClear" type="button"
+                    aria-label="Xóa toàn bộ lịch sử chat trang chủ" title="Xóa toàn bộ lịch sử"
+                    hidden>
+                <i data-lucide="trash-2"></i>
+            </button>
+        </div>
+        <div class="chat-history-list" id="chatHistoryList"></div>
+    </div>
+
+    <!-- Thông tin người dùng -->
+    <div class="sidebar-user" id="sidebarUser">
+
+        <a class="user-avatar" id="userAvatar" href="setting.html"
+           aria-label="Mở cài đặt tài khoản" title="Cài đặt tài khoản">?</a>
+
+        <div class="user-info">
+            <strong id="userName">Đang tải...</strong>
+            <span id="userRole"></span>
+        </div>
+
+        <button class="notification-bell-button" id="notificationBellButton"
+                type="button" aria-label="Thông báo" aria-controls="notificationPanel"
+                aria-expanded="false">
+            <i data-lucide="bell"></i>
+            <span class="notification-unread-count" id="notificationUnreadCount" hidden>0</span>
+        </button>
+
+        <button class="setting-button" title="Cài đặt">
+            <i data-lucide="sliders-horizontal"></i>
+        </button>
+
+    </div>
+
+</aside>
+
+<button class="sidebar-collapse-launcher" id="sidebarCollapseLauncher"
+        type="button" aria-label="Mở toàn bộ menu" aria-controls="sidebar-container"
+        aria-expanded="false" title="Mở toàn bộ menu">
+    <i data-lucide="menu" aria-hidden="true"></i>
+</button>
+<button class="sidebar-mobile-backdrop" id="sidebarMobileBackdrop"
+        type="button" aria-label="Đóng menu" hidden></button>
+
+<div class="tutorial-modal" id="tutorialModal" hidden>
+    <section class="tutorial-dialog" role="dialog" aria-modal="true"
+             aria-labelledby="tutorialModalTitle">
+        <header class="tutorial-dialog-header">
+            <div>
+                <h2 id="tutorialModalTitle">Hướng dẫn sử dụng</h2>
+                <p>Tìm hướng dẫn theo chủ đề hoặc tên bài viết.</p>
+            </div>
+            <button class="tutorial-close-button" id="tutorialCloseButton"
+                    type="button" aria-label="Đóng hướng dẫn">×</button>
+        </header>
+        <div class="tutorial-toolbar">
+            <label class="tutorial-search">
+                <span class="sr-only">Tìm hướng dẫn</span>
+                <i data-lucide="search" aria-hidden="true"></i>
+                <input id="tutorialSearchInput" type="search"
+                       placeholder="Tìm hướng dẫn…" autocomplete="off">
+            </label>
+            <button class="tutorial-refresh-button" id="tutorialRefreshButton"
+                    type="button">
+                <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                <span>Tải lại</span>
+            </button>
+        </div>
+        <div class="tutorial-dialog-body">
+            <aside class="tutorial-category-panel" id="tutorialCategoryPanel"
+                   aria-label="Danh mục hướng dẫn">
+                <div class="tutorial-category-heading">
+                    <h3>Chủ đề trợ giúp</h3>
+                    <button class="tutorial-category-toggle-button" id="tutorialCategoryToggleButton"
+                            type="button" aria-controls="tutorialCategoryPanel"
+                            aria-expanded="true" aria-label="Ẩn chủ đề" title="Ẩn chủ đề">
+                        <i data-lucide="panel-left-close" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="tutorial-category-list" id="tutorialCategoryList"
+                     aria-live="polite">
+                    <p class="tutorial-empty">Đang tải hướng dẫn…</p>
+                </div>
+            </aside>
+            <section class="tutorial-article-panel" id="tutorialPreview"
+                     aria-live="polite">
+                <button class="tutorial-category-reopen-button"
+                        id="tutorialCategoryReopenButton" type="button"
+                        aria-controls="tutorialCategoryPanel" aria-expanded="false"
+                        aria-label="Hiện chủ đề" title="Hiện chủ đề">
+                    <i data-lucide="panel-left-open" aria-hidden="true"></i>
+                </button>
+                <div class="tutorial-article-placeholder" id="tutorialArticlePlaceholder">
+                    <i data-lucide="book-open-check" aria-hidden="true"></i>
+                    <h3>Chọn một bài hướng dẫn</h3>
+                    <p>Nội dung tài liệu sẽ hiển thị tại đây.</p>
+                </div>
+                <header class="tutorial-article-header" id="tutorialArticleHeader" hidden>
+                    <h3 id="tutorialArticleTitle"></h3>
+                    <a id="tutorialArticleLink" href="#" target="_blank"
+                       rel="noopener noreferrer" hidden>
+                        Mở trong Google Drive
+                        <i data-lucide="external-link" aria-hidden="true"></i>
+                    </a>
+                </header>
+                <iframe class="tutorial-document-frame" id="tutorialDocumentFrame"
+                        title="Nội dung hướng dẫn" loading="lazy"
+                        referrerpolicy="no-referrer" hidden></iframe>
+            </section>
+        </div>
+        <p class="tutorial-status" id="tutorialStatus" role="status"
+           aria-live="polite" hidden></p>
+    </section>
+</div>
+
+<section class="notification-panel" id="notificationPanel"
+         aria-labelledby="notificationPanelTitle" hidden>
+    <header class="notification-panel-header">
+        <h2 id="notificationPanelTitle">Thông báo</h2>
+        <button type="button" id="markAllNotificationsRead">Đánh dấu đã đọc</button>
+    </header>
+    <div class="notification-list" id="notificationList">
+        <p class="notification-list-empty">Đang tải thông báo...</p>
+    </div>
+</section>
+
+<div class="notification-detail-backdrop" id="notificationDetailModal" hidden>
+    <section class="notification-detail-dialog" role="dialog" aria-modal="true"
+             aria-labelledby="notificationDetailTitle">
+        <header>
+            <h2 id="notificationDetailTitle"></h2>
+            <button type="button" id="closeNotificationDetail" aria-label="Đóng">×</button>
+        </header>
+        <p id="notificationDetailMessage"></p>
+        <div class="notification-detail-meta">
+            <span id="notificationDetailPriority"></span>
+            <time id="notificationDetailDate"></time>
+        </div>
+        <footer>
+            <button type="button" class="notification-detail-close-button"
+                    id="dismissNotificationDetail">Đóng</button>
+            <button type="button" class="notification-detail-task-button"
+                    id="openNotificationTask" hidden>Mở công việc</button>
+        </footer>
+    </section>
+</div>
+
+<div class="ace-chatbot-widget" id="aceChatbotWidget">
+    <section class="ace-chatbot-panel" id="aceChatbotPanel"
+             role="dialog" aria-labelledby="aceChatbotTitle" aria-hidden="true" hidden>
+        <header class="ace-chatbot-header">
+            <div class="ace-chatbot-heading">
+                <img class="ace-chatbot-avatar" src="../assets/chatbot-logo-pink-nobackground.png"
+                     alt="" aria-hidden="true">
+                <div class="ace-chatbot-heading-copy">
+                    <strong id="aceChatbotTitle">ACE</strong>
+                    <span>AI Companion for Events</span>
+                </div>
+            </div>
+            <div class="ace-chatbot-header-actions">
+                <button class="ace-chatbot-header-button" id="aceChatbotHistoryToggle"
+                        type="button" aria-label="Lịch sử trò chuyện"
+                        aria-controls="aceChatbotHistory" aria-expanded="false"
+                        title="Lịch sử trò chuyện">
+                    <i data-lucide="history"></i>
+                </button>
+                <button class="ace-chatbot-header-button" id="aceChatbotReset"
+                        type="button" aria-label="Bắt đầu lại" title="Bắt đầu lại" disabled>
+                    <i data-lucide="rotate-ccw"></i>
+                </button>
+                <button class="ace-chatbot-header-button" id="aceChatbotMinimize"
+                        type="button" aria-label="Thu nhỏ" title="Thu nhỏ">
+                    <i data-lucide="minus"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="ace-chatbot-messages" id="aceChatbotMessages" aria-live="polite">
+            <div class="ace-chatbot-welcome">
+                <p>
+                    Chào bạn! Mình là <strong>ACE</strong>, viết tắt của
+                    <strong>AI Companion for Events</strong>, giao diện trợ lý đồng hành
+                    cùng bạn khi sử dụng AECPT.
+                </p>
+            </div>
+
+            <div class="ace-chatbot-suggestions" aria-label="Gợi ý câu hỏi">
+                <button type="button" data-prompt="Trang web này làm được gì?">Trang web này làm được gì?</button>
+                <button type="button" data-prompt="Cập nhật công việc sự kiện">Cập nhật công việc sự kiện</button>
+                <button type="button" data-prompt="Hướng dẫn dùng Timeline và quản lý công việc">Hướng dẫn dùng Timeline &amp; quản lý công việc</button>
+                <button type="button" data-prompt="Tôi cần hỗ trợ khác">Tôi cần hỗ trợ khác</button>
+            </div>
+        </div>
+
+        <section class="ace-chatbot-history" id="aceChatbotHistory"
+                 aria-label="Lịch sử trò chuyện" hidden>
+            <header class="ace-chatbot-history-header">
+                <h2>Lịch sử trò chuyện</h2>
+                <button class="ace-chatbot-history-clear" id="aceChatbotClearHistory"
+                        type="button" aria-label="Xóa toàn bộ lịch sử ACE"
+                        title="Xóa toàn bộ lịch sử" hidden>
+                    <i data-lucide="trash-2"></i>
+                </button>
+            </header>
+            <div class="ace-chatbot-history-empty" id="aceChatbotHistoryEmpty">
+                <span class="ace-chatbot-history-icon"><i data-lucide="messages-square"></i></span>
+                <strong>Chưa có lịch sử chat</strong>
+                <p>Lịch sử theo tài khoản.</p>
+            </div>
+            <div class="ace-chatbot-history-list" id="aceChatbotHistoryList"></div>
+        </section>
+
+        <p class="ace-chatbot-status-message" id="aceChatbotStatus"
+           role="status" aria-live="polite" hidden>
+            <span id="aceChatbotStatusText"></span>
+        </p>
+        <form class="ace-chatbot-composer" id="aceChatbotForm">
+            <textarea id="aceChatbotInput" rows="1" maxlength="4000"
+                      aria-label="Nhắn tin cho ACE"
+                      placeholder="Nhắn tin cho ACE..." autocomplete="off" disabled></textarea>
+            <button type="submit" id="aceChatbotSendButton"
+                    aria-label="Gửi tin nhắn" title="Gửi tin nhắn" disabled>
+                <i data-lucide="send"></i>
+            </button>
+        </form>
+    </section>
+
+    <button class="ace-chatbot-launcher" id="aceChatbotLauncher"
+            type="button" aria-label="Mở ACE, AI Companion for Events"
+            aria-controls="aceChatbotPanel" aria-expanded="false">
+        <span class="ace-chatbot-launcher-avatar">
+            <img src="../assets/chatbot-logo-pink-nobackground.png" alt="" aria-hidden="true">
+        </span>
+        <span>ACE</span>
+    </button>
+</div>

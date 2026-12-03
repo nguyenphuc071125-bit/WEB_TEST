@@ -1,0 +1,651 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh sách công việc | AECPT</title>
+    <link rel="icon" type="image/png" href="../assets/logo-pink-nobackground.png">
+    <script src="../js/i18n.js"></script>
+    <script src="../js/theme.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="../styles/sidebar.css?v=202612040031">
+    <link rel="stylesheet" href="../styles/task-list.css">
+    <link rel="stylesheet" href="../styles/theme.css">
+    <link rel="stylesheet" href="../styles/cute.css?v=202612040021">
+    <link rel="stylesheet" href="../styles/task-crud.css?v=202612011924">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- ==================================
+         SIDEBAR
+    =================================== -->
+
+    <div id="sidebar-container"></div>
+
+
+    <!-- ==================================
+         MAIN CONTENT
+    =================================== -->
+
+    <main class="main-content">
+
+        <!-- Page Header -->
+        <header class="page-header">
+
+            <div class="page-heading">
+                <h1>Danh sách công việc</h1>
+            </div>
+
+            <div class="page-actions tutorial-help-action-host">
+
+                <button type="button" class="btn btn-primary add-task-btn" id="openAddTask" hidden>
+                    <i data-lucide="plus"></i>
+                    <span>Thêm công việc</span>
+                </button>
+
+
+                <div class="search-box">
+                    <i data-lucide="search"></i>
+
+                    <input
+                        type="search"
+                        id="taskSearch"
+                        placeholder="Tìm kiếm công việc..."
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="filter-menu-container">
+                    <button type="button"
+                            class="filter-toggle-btn"
+                            id="toggleTaskFilters"
+                            aria-expanded="false"
+                            aria-controls="advancedTaskFilters">
+                        <i data-lucide="sliders-horizontal"></i>
+                        Bộ lọc
+                    </button>
+
+                    <div class="advanced-filter-panel"
+                         id="advancedTaskFilters"
+                         hidden>
+                        <div class="filter-panel-section">
+                            <span class="filter-panel-label">Nhóm phụ trách</span>
+                            <div class="group-filter-list" id="groupFilterTabs">
+                                <button type="button" class="group-filter active" data-group="">Tất cả nhóm</button>
+                                <button type="button" class="group-filter" data-group="Edit">Edit</button>
+                                <button type="button" class="group-filter" data-group="Design">Design</button>
+                                <button type="button" class="group-filter" data-group="Content">Content</button>
+                                <button type="button" class="group-filter" data-group="Tech">Tech</button>
+                                <button type="button" class="group-filter" data-group="Photo">Photo</button>
+                            </div>
+                        </div>
+
+                        <div class="filter-panel-section">
+                            <span class="filter-panel-label">Trạng thái</span>
+                            <div class="status-filter-list">
+                                <button type="button" class="status-tab active" data-status="all">Tất cả trạng thái</button>
+                                <button type="button" class="status-tab" data-status="not_started">Chưa bắt đầu</button>
+                                <button type="button" class="status-tab" data-status="in_progress">Đang thực hiện</button>
+                                <button type="button" class="status-tab" data-status="pending_review">Chờ duyệt</button>
+                                <button type="button" class="status-tab" data-status="completed">Đã hoàn thành</button>
+                                <button type="button" class="status-tab overdue-status-tab" id="overdueTasksTab" data-overdue-filter aria-pressed="false">
+                                    Trễ hạn <span id="overdueTasksTabCount">0</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="memberFilter">Thành viên phụ trách</label>
+                            <select id="memberFilter">
+                                <option value="">Tất cả thành viên</option>
+                            </select>
+                        </div>
+
+                        <button type="button" id="resetTaskFilters" class="reset-filter-btn">
+                            Xóa bộ lọc
+                        </button>
+                    </div>
+                </div>
+
+                <button class="tutorial-help-button is-inline" id="tutorialHelpButton" type="button"
+                        aria-label="Mở hướng dẫn sử dụng" aria-controls="tutorialModal"
+                        aria-expanded="false" title="Hướng dẫn sử dụng">
+                    <i data-lucide="circle-help"></i>
+                </button>
+            </div>
+
+        </header>
+
+
+        <!-- ==================================
+             SUMMARY
+        =================================== -->
+
+        <section class="task-summary">
+
+            <div class="summary-grid">
+
+                <article class="summary-card">
+
+                    <div class="summary-card-header">
+                        <span>Tổng công việc</span>
+                        <i data-lucide="list-checks"></i>
+                    </div>
+
+                    <strong id="totalTasksCount"
+                            data-bind="summary.total">—</strong>
+
+                </article>
+
+
+                <article class="summary-card">
+
+                    <div class="summary-card-header">
+                        <span>Chưa bắt đầu</span>
+                        <i data-lucide="circle"></i>
+                    </div>
+
+                    <strong id="notStartedCount"
+                            data-bind="summary.not_started">—</strong>
+
+                </article>
+
+
+                <article class="summary-card">
+
+                    <div class="summary-card-header">
+                        <span>Đang thực hiện</span>
+                        <i data-lucide="loader-circle"></i>
+                    </div>
+
+                    <strong id="inProgressCount"
+                            data-bind="summary.in_progress">—</strong>
+
+                </article>
+
+
+                <article class="summary-card">
+
+                    <div class="summary-card-header">
+                        <span>Đã hoàn thành</span>
+                        <i data-lucide="circle-check"></i>
+                    </div>
+
+                    <strong id="completedCount"
+                            data-bind="summary.completed">—</strong>
+
+                </article>
+
+                <button type="button"
+                        class="summary-card overdue-summary-card"
+                        id="overdueTasksCard"
+                        aria-pressed="false">
+
+                    <span class="summary-card-header">
+                        <span>Trễ hạn</span>
+                        <i data-lucide="triangle-alert"></i>
+                    </span>
+
+                    <strong id="overdueTasksCount">—</strong>
+
+                </button>
+
+            </div>
+
+        </section>
+
+        <section class="team-deadline-alert"
+                 id="teamDeadlineAlert"
+                 aria-labelledby="teamDeadlineHeading"
+                 hidden>
+            <div class="team-deadline-heading">
+                <span class="team-deadline-icon"><i data-lucide="calendar-clock"></i></span>
+                <div>
+                    <h2 id="teamDeadlineHeading">Sắp đến hạn</h2>
+                    <p class="team-deadline-sub">Công việc chưa hoàn thành có deadline trong <span id="teamDeadlineDaysLabel">3</span> ngày tới (tính cả hôm nay).</p>
+                </div>
+                <strong class="team-deadline-count" id="teamDeadlineCount">0</strong>
+            </div>
+            <div class="team-deadline-controls">
+                <label class="team-deadline-range">
+                    <span>Lọc trong</span>
+                    <input id="teamDeadlineDays" type="number" min="0" step="1" value="3"
+                        aria-label="Lọc công việc sắp đến hạn trong bao nhiêu ngày">
+                    <span>ngày tới</span>
+                </label>
+                <label class="team-deadline-select-all">
+                    <input type="checkbox" id="selectAllTeamDeadlineTasks">
+                    <span>Chọn tất cả</span>
+                </label>
+                <button type="button" class="team-deadline-remind-btn" id="remindSelectedTeamTasks" disabled>
+                    <i data-lucide="bell"></i>
+                    <span>Nhắc task đã chọn</span>
+                </button>
+            </div>
+            <div class="team-deadline-list" id="teamDeadlineList"></div>
+            <p class="team-deadline-feedback" id="teamDeadlineFeedback" role="status" aria-live="polite" hidden></p>
+        </section>
+
+
+        <!-- ==================================
+             TASK TABLE
+        =================================== -->
+
+        <section class="task-table-section">
+
+            <div class="table-toolbar">
+                <span class="table-result-info" id="taskResultInfo" aria-live="polite"></span>
+
+                <label class="sort-container" for="taskSort">
+                    <i data-lucide="arrow-up-down"></i>
+                    <select id="taskSort" name="sort" aria-label="Sắp xếp">
+                        <option value="deadline_asc">Deadline gần nhất</option>
+                        <option value="deadline_desc">Deadline xa nhất</option>
+                        <option value="on_air_desc">Lên sóng mới nhất</option>
+                    </select>
+                </label>
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table class="task-table">
+
+                    <thead>
+
+                        <tr>
+                            <th>Công việc</th>
+                            <th>Nhóm</th>
+                            <th>Người thực hiện</th>
+                            <th>Deadline</th>
+                            <th>Trạng thái</th>
+                            <th class="col-actions" aria-label="Thao tác"></th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="taskTableBody">
+
+                        <!--
+                            DỮ LIỆU CÔNG VIỆC ĐƯỢC RENDER
+                            TỪ DATABASE BẰNG JAVASCRIPT.
+                        -->
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- Table Footer -->
+
+            <div class="table-footer">
+
+                <span id="taskTableInfo">
+                    <!-- Số lượng công việc hiển thị -->
+                </span>
+
+
+                <div class="pagination">
+
+                    <button type="button"
+                            id="previousPage"
+                            class="pagination-btn"
+                            aria-label="Trang trước">
+
+                        <i data-lucide="chevron-left"></i>
+
+                    </button>
+
+
+                    <span id="currentPageLabel">
+                        —
+                    </span>
+
+
+                    <button type="button"
+                            id="nextPage"
+                            class="pagination-btn"
+                            aria-label="Trang tiếp theo">
+
+                        <i data-lucide="chevron-right"></i>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             FOOTNOTE
+        =================================== -->
+
+        </main>
+
+</div>
+
+
+<!-- ==================================================
+     TASK DETAIL POPUP
+     Dạng panel trượt từ bên phải
+=================================================== -->
+
+<div class="modal-overlay"
+     id="taskDetailModal"
+     hidden>
+
+    <div class="detail-drawer"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="detailDrawerTitle">
+
+
+        <!-- Popup Header -->
+
+        <header class="drawer-header">
+
+            <h2 id="detailDrawerTitle">
+                Chi tiết công việc
+            </h2>
+
+            <button type="button"
+                    class="drawer-close-btn"
+                    data-close-modal="taskDetailModal"
+                    aria-label="Đóng">
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </header>
+
+
+        <!-- Popup Content -->
+
+        <div class="drawer-content"
+             id="taskDetailContent">
+
+            <!--
+                Nội dung chi tiết sẽ được JavaScript
+                lấy từ API và render tại đây.
+
+                Không khai báo dữ liệu công việc mẫu.
+            -->
+
+        </div>
+
+
+        <!-- Popup Footer -->
+
+        <footer class="drawer-footer" id="taskDrawerFooter">
+
+            <button type="button" class="btn btn-danger-soft" id="deleteTaskBtn" hidden>
+                <i data-lucide="trash-2"></i>
+                <span>Xóa</span>
+            </button>
+
+            <span class="footer-spacer"></span>
+
+            <button type="button" class="btn btn-light" id="openEditTask" hidden>
+                <i data-lucide="pencil"></i>
+                <span>Sửa</span>
+            </button>
+
+            <button type="button" class="btn btn-primary" id="openUpdateProgress">
+                Cập nhật trạng thái
+            </button>
+
+        </footer>
+
+    </div>
+
+</div>
+
+
+<!-- ==================================================
+     UPDATE PROGRESS POPUP
+=================================================== -->
+
+<div class="modal-overlay"
+     id="updateProgressModal"
+     hidden>
+
+    <section class="progress-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="progressModalTitle">
+
+
+        <!-- Modal Header -->
+
+        <header class="modal-header">
+
+            <div>
+                <h2 id="progressModalTitle">
+                    Cập nhật trạng thái
+                </h2>
+            </div>
+
+            <button type="button"
+                    class="modal-close-btn"
+                    data-close-modal="updateProgressModal"
+                    aria-label="Đóng">
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </header>
+
+
+        <!-- Assigned Task -->
+
+        <div class="assigned-task-card">
+
+            <i data-lucide="file-text"></i>
+
+            <div class="assigned-task-info">
+
+                <small>Công việc được giao</small>
+
+                <strong id="progressTaskTitle"></strong>
+
+            </div>
+
+            <span id="progressTaskGroup"></span>
+
+        </div>
+
+
+        <!-- Update Form -->
+
+        <form id="updateProgressForm"
+              enctype="multipart/form-data">
+
+
+            <div class="form-group">
+                <label for="taskStatusInput">Trạng thái</label>
+                <select id="taskStatusInput" name="status" required>
+                    <option value="not_started">Chưa bắt đầu</option>
+                    <option value="in_progress">Đang thực hiện</option>
+                    <option value="pending_review">Chờ duyệt</option>
+                    <option value="completed">Đã hoàn thành</option>
+                </select>
+            </div>
+
+
+            <!-- Modal Footer -->
+
+            <footer class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-light"
+                        data-close-modal="updateProgressModal">
+
+                    Hủy
+
+                </button>
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    Lưu cập nhật
+
+                </button>
+
+            </footer>
+
+        </form>
+
+    </section>
+
+</div>
+
+
+<!-- ==================================================
+     ADD / EDIT TASK
+=================================================== -->
+
+<div class="modal-overlay" id="taskFormModal" hidden>
+    <section class="progress-modal task-form-modal"
+             role="dialog" aria-modal="true" aria-labelledby="taskFormTitle">
+
+        <header class="modal-header">
+            <h2 id="taskFormTitle">Thêm công việc</h2>
+            <button type="button" class="modal-close-btn"
+                    data-close-modal="taskFormModal" aria-label="Đóng">
+                <i data-lucide="x"></i>
+            </button>
+        </header>
+
+        <form id="taskForm" novalidate>
+
+            <div class="form-group">
+                <label for="tfTitle">Tên công việc <b class="req">*</b></label>
+                <input id="tfTitle" name="task_title" type="text" maxlength="200"
+                       placeholder="VD: Thiết kế banner khai mạc" autocomplete="off" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="tfEvent">Sự kiện <b class="req">*</b></label>
+                    <select id="tfEvent" name="event_id" required></select>
+                </div>
+                <div class="form-group">
+                    <label for="tfType">Loại</label>
+                    <input id="tfType" name="task_type" type="text" maxlength="60"
+                           list="tfTypeList" placeholder="Product, Media, OnPage…" autocomplete="off">
+                    <datalist id="tfTypeList"></datalist>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="tfDeadline">Deadline</label>
+                    <input id="tfDeadline" name="package_deadline" type="datetime-local">
+                </div>
+                <div class="form-group">
+                    <label for="tfOnAir">Ngày lên sóng</label>
+                    <input id="tfOnAir" name="on_air" type="datetime-local">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="tfDescription">Mô tả</label>
+                <textarea id="tfDescription" name="description" rows="3" maxlength="2000"
+                          placeholder="Yêu cầu, ghi chú ngắn…"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Người thực hiện <span class="hint" id="tfAssigneeCount"></span></label>
+                <div class="assignee-picker" id="tfAssignees"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="tfBackupMember">Thành viên dự phòng</label>
+                <select id="tfBackupMember" name="backup_member_id">
+                    <option value="">Không chọn thành viên dự phòng</option>
+                </select>
+            </div>
+
+            <details class="form-more">
+                <summary>Thông tin đăng bài</summary>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tfPostMethod">Phương thức đăng</label>
+                        <input id="tfPostMethod" name="post_method" type="text" maxlength="80" autocomplete="off">
+                    </div>
+                    <div class="form-group form-checks">
+                        <label class="check"><input type="checkbox" id="tfMainPage"> Lên trang chính</label>
+                        <label class="check"><input type="checkbox" id="tfPostDone"> Đã đăng</label>
+                    </div>
+                </div>
+            </details>
+
+            <p class="form-error" id="tfError" role="alert" hidden></p>
+
+            <footer class="modal-footer">
+                <button type="button" class="btn btn-light" data-close-modal="taskFormModal">Hủy</button>
+                <button type="submit" class="btn btn-primary" id="tfSubmit">Lưu</button>
+            </footer>
+        </form>
+    </section>
+</div>
+
+
+<!-- ==================================================
+     CONFIRM
+=================================================== -->
+
+<div class="modal-overlay" id="confirmModal" hidden>
+    <section class="progress-modal confirm-modal"
+             role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="confirm-icon"><i data-lucide="trash-2"></i></div>
+        <h2 id="confirmTitle">Xóa công việc?</h2>
+        <p id="confirmMessage"></p>
+        <footer class="modal-footer">
+            <button type="button" class="btn btn-light" id="confirmCancel">Hủy</button>
+            <button type="button" class="btn btn-danger" id="confirmOk">Xóa</button>
+        </footer>
+    </section>
+</div>
+
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+
+<!-- ==================================
+     JAVASCRIPT
+=================================== -->
+
+<script src="../js/sidebar.js?v=202612040036"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/supabase.js"></script>
+<script src="../js/task-list.js?v=202612011924"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    });
+</script>
+
+</body>
+</html>
