@@ -41,7 +41,7 @@
   };
 
   const state = {
-    db: null, memberId: null, tasks: [], filtered: [], memberNames: new Map(), memberEmails: new Map(),
+    db: null, memberId: null, tasks: [], taskTypeOptions: [], filtered: [], memberNames: new Map(), memberEmails: new Map(),
     group: "", status: "all", overdueOnly: false, isTeamLeader: false,
     currentUser: null, currentUserId: null, membershipWorkspaceId: null,
     accountRole: "",
@@ -483,6 +483,9 @@
     ]);
 
     if (tasksResult.error) throw tasksResult.error;
+    state.taskTypeOptions = [...new Set((tasksResult.data || [])
+      .map(task => String(task.task_type || "").trim())
+      .filter(Boolean))];
     if (assignmentsResult.error) {
       const assignmentsFallback = await state.db
         .from("task_assignments")
@@ -1168,14 +1171,10 @@
         const contact = email
           ? `<a href="mailto:${esc(email)}">${esc(email)}</a>`
           : '<span class="contact-unavailable">Chưa có email</span>';
-        const backupLabel = assignment.backup_member_id
-          ? memberLabel(assignment.backup_member_id)
-          : "";
         return `<li class="assignee-contact">
           <span class="assignee-contact-info">
             <strong>${esc(memberLabel(assignment.member_id))}</strong>
             <small>${esc(assignment.role || "Thành viên")}</small>
-            ${backupLabel ? `<small>Dự phòng: ${esc(backupLabel)}</small>` : ""}
           </span>
           ${statusHTML(status)}
           ${contact}
@@ -1184,13 +1183,21 @@
       : '<p class="attachment-empty">Chưa phân công.</p>';
     const backupMembers = [...new Map(assignments
       .filter(assignment => assignment.backup_member_id)
-      .map(assignment => [
-        String(assignment.backup_member_id),
-        memberLabel(assignment.backup_member_id)
-      ])).values()];
+      .map(assignment => {
+        const memberId = String(assignment.backup_member_id);
+        return [memberId, {
+          label: memberLabel(memberId),
+          email: String(state.memberEmails.get(memberId) || "").trim()
+        }];
+      })).values()];
     const backupMembersHTML = backupMembers.length
-      ? `<div class="backup-member-list">${backupMembers.map(label =>
-          `<span class="backup-member-chip">${esc(label)}</span>`
+      ? `<div class="backup-member-list">${backupMembers.map(member =>
+          `<div class="backup-member-chip">
+            <strong>${esc(member.label)}</strong>
+            ${member.email
+              ? `<a href="mailto:${esc(member.email)}">${esc(member.email)}</a>`
+              : '<small>Chưa có email</small>'}
+          </div>`
         ).join("")}</div>`
       : '<p class="attachment-empty">Chưa chọn thành viên dự phòng.</p>';
     const products = renderTaskProducts(task.attachments);
@@ -1386,6 +1393,14 @@
 
     const status = dom.status.value;
     const isDone = status === "completed";
+    try {
+      await createManualChangeContext();
+    } catch (error) {
+      console.error("[task-list] Không thể ghi nhận nguồn thay đổi thủ công:", error);
+      alert(`Không thể chuẩn bị lịch sử chỉnh sửa: ${error.message}`);
+      return;
+    }
+
     const { data: taskData, error: taskError } = await state.db.from("tasks")
       .update({ status })
       .eq("task_id", task.task_id)
@@ -1483,6 +1498,24 @@
     return state.tasks.find(task => String(task.task_id) === String(taskId)) || null;
   }
 
+  async function createManualChangeContext() {
+    const { data, error: authError } = await state.db.auth.getUser();
+    if (authError) {
+      throw new Error(`Không thể xác thực tài khoản: ${authError.message}`);
+    }
+    if (!data.user?.id) {
+      throw new Error("Không xác định được tài khoản để ghi nhận thay đổi.");
+    }
+
+    const { error } = await state.db.from("change_contexts").insert({
+      auth_user_id: data.user.id,
+      source: "manual"
+    });
+    if (error) {
+      throw new Error(`Không ghi được nguồn thay đổi thủ công: ${error.message}`);
+    }
+  }
+
   function rpcErrorMessage(error) {
     const message = String(error?.message || "");
     if (error?.code === "PGRST202" || error?.code === "42883" ||
@@ -1493,6 +1526,10 @@
       return "Chỉ trưởng nhóm mới có quyền thực hiện thao tác này.";
     }
     if (error?.code === "P0002") return "Không tìm thấy công việc (có thể đã bị xóa).";
+    if (/duplicate key value violates unique constraint "task_assignments_pkey"/i.test(message) ||
+        /only one assignee per role/i.test(message)) {
+      return "Mỗi vai trò chỉ được phân công cho một người trong cùng một công việc.";
+    }
     if (/title is required/i.test(message)) return "Vui lòng nhập tên công việc.";
     if (/event is required/i.test(message)) return "Vui lòng chọn sự kiện.";
     if (/event was not found/i.test(message)) return "Sự kiện không thuộc nhóm của bạn.";
@@ -1520,6 +1557,44 @@
 
   function formEl(id) { return document.getElementById(id); }
 
+  function normalizeTaskType(value) {
+    return value.normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("vi")
+      .trim();
+  }
+
+  function renderTaskTypeOptions(query = "") {
+    const uniqueTypes = new Map();
+    [
+      "Product",
+      "Media",
+      "OnPage",
+      ...state.taskTypeOptions
+    ].forEach(type => {
+      const value = String(type || "").trim();
+      const key = normalizeTaskType(value);
+      if (value && !uniqueTypes.has(key)) uniqueTypes.set(key, value);
+    });
+    const options = [...uniqueTypes.values()]
+      .sort((a, b) => a.localeCompare(b, "vi"))
+      .filter(type => normalizeTaskType(type).includes(normalizeTaskType(query)));
+    const selectedType = formEl("tfType").value;
+    formEl("tfTypeOptions").innerHTML = options.length
+      ? `<div class="task-type-options-heading">Loại có sẵn</div>${options.map(type => `
+          <button class="task-type-option" type="button" role="option"
+            aria-selected="${type === selectedType}" data-task-type="${esc(type)}">${esc(type)}</button>
+        `).join("")}`
+      : '<p class="task-type-empty">Loại mới sẽ được lưu cùng công việc và dùng lại được lần sau.</p>';
+  }
+
+  function setTaskTypeOptionsOpen(isOpen) {
+    formEl("tfTypeOptions").hidden = !isOpen;
+    formEl("tfType").closest(".task-type-control").classList.toggle("is-open", isOpen);
+    formEl("tfType").setAttribute("aria-expanded", String(isOpen));
+    formEl("tfTypeToggle").setAttribute("aria-expanded", String(isOpen));
+  }
+
   function readTaskForm() {
     return {
       task_title: formEl("tfTitle").value.trim(),
@@ -1532,14 +1607,36 @@
       post_method: formEl("tfPostMethod").value.trim(),
       posted_on_main_page: formEl("tfMainPage").checked,
       post_done: formEl("tfPostDone").checked,
-      assignees: [...formEl("tfAssignees").querySelectorAll("input:checked")]
-        .map(input => input.value).sort()
+      assignees: [...new Set([...formEl("tfAssignees").querySelectorAll("input:checked")]
+        .map(input => input.value))].sort()
     };
   }
 
   function updateAssigneeCount() {
-    const n = formEl("tfAssignees").querySelectorAll("input:checked").length;
+    const n = new Set([...formEl("tfAssignees").querySelectorAll("input:checked")]
+      .map(input => input.value)).size;
     text(formEl("tfAssigneeCount"), n ? `· đã chọn ${n}` : "");
+    text(formEl("tfAssignees").querySelector(".assignee-dropdown-count"), `${n} đã chọn`);
+  }
+
+  function filterAssigneeOptions(query) {
+    const normalizedQuery = query.normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("vi")
+      .trim();
+    const picker = formEl("tfAssignees");
+    let visibleCount = 0;
+
+    picker.querySelectorAll("[data-assignee-option]").forEach(option => {
+      const matches = !normalizedQuery || option.dataset.search.includes(normalizedQuery);
+      option.hidden = !matches;
+      if (matches) visibleCount++;
+    });
+    picker.querySelectorAll("[data-assignee-group]").forEach(group => {
+      group.hidden = !group.querySelector("[data-assignee-option]:not([hidden])");
+    });
+    const emptyMessage = picker.querySelector(".assignee-empty");
+    if (emptyMessage) emptyMessage.hidden = visibleCount > 0;
   }
 
   function showFormError(message, focusId) {
@@ -1576,10 +1673,6 @@
     eventSelect.value = task ? String(task.event_id) : String(events[0]?.event_id || "");
     eventSelect.disabled = Boolean(task);
 
-    const types = [...new Set(["Product", "Media", "OnPage",
-      ...state.tasks.map(t => t.task_type).filter(Boolean)])];
-    formEl("tfTypeList").innerHTML = types.map(t => `<option value="${esc(t)}"></option>`).join("");
-
     const selected = new Set((task?.assignments || []).map(a => String(a.member_id)).filter(Boolean));
     const selectedBackup = String(
       (task?.assignments || []).find(a => a.backup_member_id)?.backup_member_id || ""
@@ -1595,15 +1688,50 @@
       ? selectedBackup
       : "";
     const picker = formEl("tfAssignees");
-    picker.innerHTML = state.assignableMembers.length
-      ? state.assignableMembers.map(m => {
-        const group = m.role && m.role !== "general" ? formatFunctionGroup(m.role) : "";
-        return `<label class="assignee-chip">
-          <input type="checkbox" value="${esc(m.id)}" ${selected.has(m.id) ? "checked" : ""}>
-          <span>${esc(m.label)}</span>${group ? `<small>${esc(group)}</small>` : ""}
-        </label>`;
-      }).join("")
-      : '<p class="attachment-empty">Chưa có thành viên.</p>';
+    const membersByDepartment = new Map();
+    state.assignableMembers.forEach(member => {
+      const departments = [...state.workspaceDepartments.values()]
+        .filter(department => department.memberIds.has(member.id))
+        .map(department => department.name);
+      if (!departments.length) departments.push("Chưa phân ban");
+      departments.forEach(department => {
+        if (!membersByDepartment.has(department)) membersByDepartment.set(department, []);
+        membersByDepartment.get(department).push(member);
+      });
+    });
+    const departmentGroups = [...membersByDepartment.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, "vi"));
+    picker.innerHTML = `
+      <details class="assignee-dropdown">
+        <summary class="assignee-dropdown-trigger">
+          <span>Chọn thành viên</span>
+          <span class="assignee-dropdown-count">${selected.size} đã chọn</span>
+          <i data-lucide="chevron-down" aria-hidden="true"></i>
+        </summary>
+        <div class="assignee-dropdown-panel">
+          <input id="tfAssigneeSearch" class="assignee-search" type="search"
+            placeholder="Tìm thành viên hoặc ban..." autocomplete="off"
+            aria-label="Tìm thành viên theo tên hoặc ban">
+          <div class="assignee-options">
+            ${departmentGroups.map(([department, members]) => `
+              <section class="assignee-group" data-assignee-group>
+                <h4>${esc(department)}</h4>
+                ${members.sort((a, b) => a.label.localeCompare(b.label, "vi")).map(member => `
+                  <label class="assignee-option" data-assignee-option
+                    data-search="${esc(`${member.label} ${department}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("vi"))}">
+                    <input type="checkbox" value="${esc(member.id)}"
+                      ${selected.has(member.id) ? "checked" : ""}>
+                    <span>${esc(member.label)}</span>
+                  </label>
+                `).join("")}
+              </section>
+            `).join("")}
+            <p class="assignee-empty" ${state.assignableMembers.length ? "hidden" : ""}>
+              ${state.assignableMembers.length ? "Không tìm thấy thành viên." : "Chưa có thành viên trong workspace."}
+            </p>
+          </div>
+        </div>
+      </details>`;
 
     if (task) {
       formEl("tfTitle").value = task.task_title || "";
@@ -1615,6 +1743,8 @@
       formEl("tfMainPage").checked = task.posted_on_main_page === true;
       formEl("tfPostDone").checked = task.post_done === true;
     }
+    renderTaskTypeOptions(formEl("tfType").value);
+    setTaskTypeOptionsOpen(false);
     document.querySelector("#taskForm .form-more").open = Boolean(
       task && (task.post_method || task.post_done === true || task.posted_on_main_page === true));
 
@@ -1674,6 +1804,18 @@
     return payload;
   }
 
+  function getDuplicateAssignmentRoles(assignments) {
+    const seen = new Set();
+    const duplicates = new Set();
+    assignments.forEach(assignment => {
+      const role = String(assignment.role || "general").trim();
+      const key = role.toLocaleLowerCase("vi");
+      if (seen.has(key)) duplicates.add(role);
+      else seen.add(key);
+    });
+    return [...duplicates];
+  }
+
   async function submitTaskForm(event) {
     event.preventDefault();
     if (state.saving) return;
@@ -1688,6 +1830,14 @@
     if (!editing && !values.event_id) return showFormError("Vui lòng chọn sự kiện.", "tfEvent");
 
     const payload = buildTaskPayload(values, state.formInitial || {}, editing);
+    const duplicateRoles = Array.isArray(payload.assignments)
+      ? getDuplicateAssignmentRoles(payload.assignments)
+      : [];
+    if (duplicateRoles.length) {
+      return showFormError(
+        `Mỗi vai trò chỉ được phân công cho một người. Vai trò bị trùng: ${duplicateRoles.join(", ")}.`
+      );
+    }
     if (editing && !Object.keys(payload).length) {
       closeModal(dom.formModal);
       toast("Không có thay đổi nào.");
@@ -1701,6 +1851,7 @@
     showFormError("");
 
     try {
+      await createManualChangeContext();
       const { data, error } = editing
         ? await state.db.rpc("aecpt_update_task", { p_task_id: editing.task_id, p_payload: payload })
         : await state.db.rpc("aecpt_create_task", { p_payload: payload });
@@ -1741,6 +1892,14 @@
       okText: "Xóa"
     });
     if (!confirmed) return;
+
+    try {
+      await createManualChangeContext();
+    } catch (error) {
+      console.error("[task-list] Không thể ghi nhận nguồn xóa thủ công:", error);
+      toast(`Không thể chuẩn bị lịch sử xóa: ${error.message}`, "error");
+      return;
+    }
 
     const { error } = await state.db.rpc("aecpt_delete_task", { p_task_id: task.task_id });
     if (error) {
@@ -1935,13 +2094,70 @@
     dom.editButton?.addEventListener("click", () => openTaskForm(state.selected));
     dom.deleteButton?.addEventListener("click", () => deleteTask(state.selected));
     dom.taskForm?.addEventListener("submit", submitTaskForm);
-    $("#tfAssignees")?.addEventListener("change", updateAssigneeCount);
+    const taskTypeInput = formEl("tfType");
+    const taskTypeOptions = formEl("tfTypeOptions");
+    taskTypeInput?.addEventListener("focus", () => {
+      renderTaskTypeOptions(taskTypeInput.value);
+      setTaskTypeOptionsOpen(true);
+    });
+    taskTypeInput?.addEventListener("input", () => {
+      renderTaskTypeOptions(taskTypeInput.value);
+      setTaskTypeOptionsOpen(true);
+    });
+    taskTypeInput?.addEventListener("keydown", event => {
+      if (event.key === "ArrowDown") {
+        if (taskTypeOptions.hidden) {
+          renderTaskTypeOptions(taskTypeInput.value);
+          setTaskTypeOptionsOpen(true);
+        }
+        taskTypeOptions.querySelector(".task-type-option")?.focus();
+        event.preventDefault();
+      } else if (event.key === "Escape" && !taskTypeOptions.hidden) {
+        setTaskTypeOptionsOpen(false);
+        event.stopPropagation();
+      }
+    });
+    $("#tfTypeToggle")?.addEventListener("click", () => {
+      const shouldOpen = taskTypeOptions.hidden;
+      if (shouldOpen) renderTaskTypeOptions(taskTypeInput.value);
+      setTaskTypeOptionsOpen(shouldOpen);
+    });
+    taskTypeOptions?.addEventListener("click", event => {
+      const option = event.target.closest("[data-task-type]");
+      if (!option) return;
+      taskTypeInput.value = option.dataset.taskType;
+      taskTypeInput.focus();
+      setTaskTypeOptionsOpen(false);
+    });
+    document.addEventListener("click", event => {
+      if (!event.target.closest(".task-type-control")) setTaskTypeOptionsOpen(false);
+    });
+    $("#tfAssignees")?.addEventListener("change", event => {
+      const checkbox = event.target.closest('input[type="checkbox"][value]');
+      if (checkbox) {
+        const memberId = checkbox.value;
+        $("#tfAssignees").querySelectorAll('input[type="checkbox"][value]').forEach(input => {
+          if (input.value === memberId) input.checked = checkbox.checked;
+        });
+      }
+      updateAssigneeCount();
+    });
+    $("#tfAssignees")?.addEventListener("input", event => {
+      if (event.target.matches("#tfAssigneeSearch")) {
+        filterAssigneeOptions(event.target.value);
+      }
+    });
     $("#confirmOk")?.addEventListener("click", () => settleConfirm(true));
     $("#confirmCancel")?.addEventListener("click", () => settleConfirm(false));
     dom.updateButton?.addEventListener("click", openProgress);
     dom.form?.addEventListener("submit", saveProgress);
     document.addEventListener("keydown", e => {
       if (e.key !== "Escape") return;
+      if (taskTypeOptions && !taskTypeOptions.hidden) {
+        taskTypeInput.focus();
+        setTaskTypeOptionsOpen(false);
+        return;
+      }
       const top = [dom.confirmModal, dom.formModal].find(m => m && !m.hidden);
       if (top) { closeModal(top); return; }
       closeModal(dom.progressModal);

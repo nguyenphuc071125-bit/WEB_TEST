@@ -15,10 +15,10 @@
 
     <!-- CSS -->
     <link rel="stylesheet" href="../styles/sidebar.css?v=202612040031">
-    <link rel="stylesheet" href="../styles/task-list.css">
+    <link rel="stylesheet" href="../styles/task-list.css?v=202612042215">
     <link rel="stylesheet" href="../styles/theme.css">
     <link rel="stylesheet" href="../styles/cute.css?v=202612040021">
-    <link rel="stylesheet" href="../styles/task-crud.css?v=202612011924">
+    <link rel="stylesheet" href="../styles/task-crud.css?v=202612042200">
 
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -550,9 +550,19 @@
                 </div>
                 <div class="form-group">
                     <label for="tfType">Loại</label>
-                    <input id="tfType" name="task_type" type="text" maxlength="60"
-                           list="tfTypeList" placeholder="Product, Media, OnPage…" autocomplete="off">
-                    <datalist id="tfTypeList"></datalist>
+                    <div class="task-type-control">
+                        <input id="tfType" name="task_type" type="text" maxlength="60"
+                               placeholder="Nhập hoặc chọn loại..." autocomplete="off"
+                               role="combobox" aria-autocomplete="list"
+                               aria-controls="tfTypeOptions" aria-expanded="false">
+                        <button id="tfTypeToggle" class="task-type-toggle" type="button"
+                                aria-label="Hiện danh sách loại công việc" aria-expanded="false"
+                                aria-controls="tfTypeOptions">
+                            <i data-lucide="chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div id="tfTypeOptions" class="task-type-options" role="listbox"
+                             aria-label="Loại công việc" hidden></div>
+                    </div>
                 </div>
             </div>
 
@@ -634,10 +644,10 @@
      JAVASCRIPT
 =================================== -->
 
-<script src="../js/sidebar.js?v=202612040036"></script>
+<script src="../js/sidebar.js?v=202612042244"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../js/supabase.js"></script>
-<script src="../js/task-list.js?v=202612011924"></script>
+<script src="../js/task-list.js?v=202612042321"></script>
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {

@@ -383,6 +383,9 @@
         "Cài đặt thông báo": "Notification settings",
         "Thông báo và nhắc hạn.": "Notifications & reminders.",
         "Chế độ tối": "Dark mode",
+        "Tùy chỉnh giao diện ứng dụng.": "Customize the app appearance.",
+        "Thông báo trong ứng dụng": "In-app notifications",
+        "Thông báo qua email": "Email notifications",
         "Đang tải thông báo...": "Loading notifications...",
         "Đóng thông báo": "Close notification",
         "Chưa có lịch sử chat": "No chat history",
@@ -401,16 +404,34 @@
         "Thông báo": "Notifications",
         "Công việc mới": "New tasks",
         "Khi bạn được giao công việc.": "When a task is assigned to you.",
+        "Thông báo khi được giao công việc": "Notify me when a task is assigned to me",
         "Bật": "On",
         "Nhắc deadline": "Deadline reminders",
         "Nhắc trước khi đến hạn.": "Get reminders before a task is due.",
+        "Thông báo nhắc deadline": "Deadline reminder notifications",
+        "Thông báo công việc quá hạn": "Overdue task notifications",
+        "Bình luận mới": "New comments",
+        "Thông báo khi có bình luận trong công việc của bạn.": "Notify me when a comment is added to one of my tasks.",
+        "Thông báo bình luận mới": "New comment notifications",
+        "Được nhắc tên": "Mentions",
+        "Thông báo khi bạn được nhắc tên trong bình luận.": "Notify me when I am mentioned in a comment.",
+        "Thông báo khi được nhắc tên": "Mention notifications",
+        "Nhắc deadline qua email": "Email deadline reminders",
+        "Nhận email nhắc các công việc sắp đến hạn.": "Receive email reminders for upcoming task deadlines.",
+        "Tổng kết công việc hằng ngày": "Daily task summary",
+        "Nhận email tổng hợp công việc mỗi ngày.": "Receive a daily summary of your tasks by email.",
+        "Chọn ngôn ngữ hiển thị trong ứng dụng.": "Choose the display language for the app.",
+        "Ngôn ngữ hiển thị": "Display language",
+        "Thay đổi áp dụng ngay.": "Changes apply immediately.",
         "Nhắc trước": "Remind me",
+        "Nhắc trước (giờ)": "Remind ahead (hours)",
         "1 giờ": "1 hour",
         "3 giờ": "3 hours",
         "6 giờ": "6 hours",
         "12 giờ": "12 hours",
         "24 giờ": "24 hours",
         "48 giờ": "48 hours",
+        "Nhắc các công việc đến hạn trong 24 giờ tới.": "Remind me about tasks due within the next 24 hours.",
         "Giờ nhận nhắc nhở": "Reminder time",
         "Giờ Việt Nam (GMT+7)": "Vietnam time (GMT+7)",
         "08:00 hằng ngày: việc đến hạn trong 24 giờ.": "Every day at 08:00, remind me about tasks due within the next 24 hours.",
@@ -419,6 +440,9 @@
         "Ngôn ngữ": "Language",
         "Tiếng Việt": "Vietnamese",
         "Chỉ áp dụng cho tài khoản của bạn.": "These preferences apply only to your account.",
+        "Áp dụng cho thành viên đang liên kết với tài khoản của bạn.": "These preferences apply to the member linked to your account.",
+        "Tài khoản chưa được liên kết với thành viên trong workspace.": "Your account is not linked to a workspace member.",
+        "Nhập thời gian nhắc hợp lệ từ 1 đến 168 giờ.": "Enter a reminder lead time from 1 to 168 hours.",
         "Lưu thay đổi": "Save changes",
         "Thông tin tài khoản": "Account information",
         "Tên hiển thị trong hồ sơ.": "Your display name is saved in your Supabase Auth profile.",
@@ -898,8 +922,6 @@
         if (match) return `${match[1]}h slack`;
         match = key.match(/^\(Dự phòng:\s*(.+)\)$/);
         if (match) return `(Backup: ${match[1]})`;
-        match = key.match(/^(\d+) deadline trong (.+) · Hiển thị ngày bắt đầu và tiến độ từ database$/);
-        if (match) return `${match[1]} deadlines in ${match[2]} · showing start dates and progress from the database`;
         match = key.match(/^Trạng thái:\s*(.+)$/);
         if (match) return `Status: ${translations[match[1]] || match[1]}`;
         match = key.match(/^Mức độ:\s*(.+)$/);

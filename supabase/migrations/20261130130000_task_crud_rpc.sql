@@ -91,8 +91,6 @@ begin
     for v_item in select * from jsonb_array_elements(p_assignments)
     loop
         v_member := nullif(btrim(v_item->>'member_id'), '');
-        v_role := coalesce(nullif(btrim(v_item->>'role'), ''), 'general');
-
         if v_member is null then
             continue;
         end if;
@@ -108,6 +106,34 @@ begin
         end if;
 
         v_keep := v_keep || v_member;
+    end loop;
+
+    if exists (
+        select 1
+        from jsonb_array_elements(p_assignments) as x(item)
+        where nullif(btrim(x.item->>'member_id'), '') is not null
+        group by lower(coalesce(nullif(btrim(x.item->>'role'), ''), 'general'))
+        having count(*) > 1
+    ) then
+        raise exception 'A task can have only one assignee per role.'
+            using errcode = '23505';
+    end if;
+
+    delete from public.task_assignments a
+    where a.task_id = p_task_id
+      and (
+          a.member_id is null
+          or not (a.member_id = any (v_keep))
+      );
+
+    for v_item in select * from jsonb_array_elements(p_assignments)
+    loop
+        v_member := nullif(btrim(v_item->>'member_id'), '');
+        v_role := coalesce(nullif(btrim(v_item->>'role'), ''), 'general');
+
+        if v_member is null then
+            continue;
+        end if;
 
         if exists (
             select 1 from public.task_assignments a
@@ -123,10 +149,6 @@ begin
                 (p_task_id, v_role, v_member, 'assigned', false);
         end if;
     end loop;
-
-    delete from public.task_assignments a
-    where a.task_id = p_task_id
-      and not (a.member_id = any (v_keep));
 end;
 $$;
 

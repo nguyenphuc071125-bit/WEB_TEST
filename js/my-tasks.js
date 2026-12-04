@@ -245,11 +245,18 @@ function normalizeTask(task, assignments, attachments, event = null) {
         taskType: task.task_type || "",
         submissionLabel: task.submission_label || "",
         title: task.task_title || task.submission_label || task.task_id,
+        onAirAt: task.on_air_at || "",
+        onAirDate: task.on_air_date || "",
+        onAirTime: task.on_air_time || "",
+        postedOnMainPage: task.posted_on_main_page,
+        postMethod: task.post_method || "",
+        postDone: task.post_done,
         group: roles.map(formatRoleLabel).join(", "),
         groupRoles: roles,
         deadline,
+        deadlineTime: task.package_deadline_time || "",
+        deadlineHasTime: Boolean(task.package_deadline_at || task.package_deadline_time),
         createdAt: "",
-        priority: "",
         isCancelled: task.is_cancelled === true,
         status,
         overallStatus,
@@ -335,6 +342,50 @@ function formatDate(value) {
     return new Intl.DateTimeFormat(window.AppI18n?.locale || "vi-VN").format(date);
 }
 
+function formatDeadline(task) {
+    if (!task.deadline) return "Chưa cập nhật";
+
+    const value = String(task.deadline);
+    const dateValue = /^\d{4}-\d{2}-\d{2}$/.test(value) && task.deadlineTime
+        ? `${value}T${task.deadlineTime}`
+        : value;
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) return value;
+
+    return new Intl.DateTimeFormat(window.AppI18n?.locale || "vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        ...(task.deadlineHasTime ? { hour: "2-digit", minute: "2-digit" } : {})
+    }).format(date);
+}
+
+function formatOnAir(task) {
+    const value = task.onAirAt || task.onAirDate;
+    if (!value) return "—";
+
+    const dateValue = task.onAirAt ||
+        (task.onAirTime ? `${task.onAirDate}T${task.onAirTime}` : task.onAirDate);
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) return String(value);
+
+    return new Intl.DateTimeFormat(window.AppI18n?.locale || "vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        ...(task.onAirAt || task.onAirTime ? { hour: "2-digit", minute: "2-digit" } : {})
+    }).format(date);
+}
+
+function publicationStatus(task) {
+    const posted = task.postDone === true ? "Đã đăng" :
+        task.postDone === false ? "Chưa đăng" : "";
+    const page = task.postedOnMainPage === true ? "Trang chính" : "";
+    return [posted, page, task.postMethod].filter(Boolean).join(" · ") || "—";
+}
+
 /* ==========================================
    LOAD DATA
 ========================================== */
@@ -347,7 +398,7 @@ async function loadMyTasks() {
 
     el.tableBody.innerHTML = `
         <tr>
-            <td colspan="7" class="table-message">
+            <td colspan="5" class="table-message">
                 Đang tải danh sách công việc...
             </td>
         </tr>
@@ -563,7 +614,7 @@ async function loadMyTasks() {
 function showTaskLoadError(message) {
     el.tableBody.innerHTML = `
         <tr>
-            <td colspan="7" class="table-message">${escapeHTML(message)}</td>
+            <td colspan="5" class="table-message">${escapeHTML(message)}</td>
         </tr>
     `;
     el.tableInfo.textContent = message;
@@ -694,7 +745,7 @@ function renderTaskTable() {
     if (!pageTasks.length) {
         el.tableBody.innerHTML = `
             <tr>
-            <td colspan="7" class="table-message">
+            <td colspan="5" class="table-message">
                     Không có công việc phù hợp.
                 </td>
             </tr>
@@ -702,15 +753,12 @@ function renderTaskTable() {
     } else {
         el.tableBody.innerHTML = pageTasks.map(task => {
             const overdueDays = getOverdueDays(task);
+            const meta = [task.eventName, task.taskType].filter(Boolean).join(" · ");
             return `
             <tr class="${overdueDays ? "task-row-overdue" : ""}">
-                <td class="task-name-cell"
-                    title="${escapeHTML(task.title)}">
+                <td class="task-name-cell" title="${escapeHTML(task.title)}">
                     ${escapeHTML(task.title || "Chưa có tiêu đề")}
-                </td>
-
-                <td class="event-type-cell" title="${escapeHTML([task.eventName, task.taskType].filter(Boolean).join(" · "))}">
-                    ${escapeHTML([task.eventName, task.taskType].filter(Boolean).join(" · ") || "—")}
+                    ${meta ? `<small class="task-row-meta">${escapeHTML(meta)}</small>` : ""}
                 </td>
 
                 <td>
@@ -721,14 +769,12 @@ function renderTaskTable() {
 
                 <td>
                     <span class="deadline-cell">
-                        <span>${escapeHTML(formatDate(task.deadline))}</span>
+                        <span>${escapeHTML(formatDeadline(task))}</span>
                         ${overdueDays
                             ? `<span class="overdue-badge">Trễ hạn · ${overdueDays} ngày</span>`
                             : ""}
                     </span>
                 </td>
-
-                <td><span class="priority-chip">Chưa thiết lập</span></td>
 
                 <td>
                     <span class="status-chip status-${escapeHTML(task.status)}">
@@ -1349,6 +1395,37 @@ function renderTaskDetail(task) {
             </div>
         </section>
 
+        <div class="task-meta-grid">
+            <div class="meta-item">
+                <span>Mã</span>
+                <strong>${escapeHTML(task.id)}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Sự kiện</span>
+                <strong>${escapeHTML(task.eventName || "—")}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Loại</span>
+                <strong>${escapeHTML(task.taskType || "—")}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Deadline</span>
+                <strong>${escapeHTML(formatDeadline(task))}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Lên sóng</span>
+                <strong>${escapeHTML(formatOnAir(task))}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Đăng bài</span>
+                <strong>${escapeHTML(publicationStatus(task))}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Nhóm</span>
+                <strong>${escapeHTML(task.group || "Chưa cập nhật")}</strong>
+            </div>
+        </div>
+
         <section class="detail-section">
             <h3>Mô tả công việc</h3>
             <p class="detail-description">${escapeHTML(task.description || "Chưa có mô tả.")}</p>
@@ -1365,36 +1442,23 @@ function renderTaskDetail(task) {
         </section>
 
         <section class="detail-section task-products-section">
-            <h3>Sản phẩm của công việc</h3>
+            <h3 class="detail-icon-heading">
+                <i data-lucide="package" aria-hidden="true"></i>
+                Sản phẩm của công việc
+            </h3>
             <div class="submission-link-saved attachment-list" id="submissionLinkSaved">${savedAttachments}</div>
         </section>
 
-        <section class="detail-section">
-            <div class="task-meta-grid">
-
-                <div class="meta-item">
-                    <span>Nhóm</span>
-                    <strong>${escapeHTML(task.group || "Chưa cập nhật")}</strong>
-                </div>
-
-                <div class="meta-item">
-                    <span>Deadline</span>
-                    <strong>${escapeHTML(formatDate(task.deadline))}</strong>
-                </div>
-
-                <div class="meta-item">
-                    <span>Mã công việc</span>
-                    <strong>${escapeHTML(task.id)}</strong>
-                </div>
-            </div>
-        </section>
         <section class="detail-section">
             <h3>Vai trò được phân công</h3>
             <p class="detail-description">${escapeHTML(roles.join(", ") || "Chưa có vai trò")}</p>
         </section>
 
         ${hasAssignment ? `<section class="detail-section submission-section">
-            <h3>Link bài đã làm</h3>
+            <h3 class="detail-icon-heading">
+                <i data-lucide="link" aria-hidden="true"></i>
+                Link bài đã làm
+            </h3>
             <form id="submissionLinkForm" class="submission-link-form">
                 <label for="submissionNameInput">Tên link (không bắt buộc)</label>
                 <div class="submission-link-controls">
@@ -1405,7 +1469,10 @@ function renderTaskDetail(task) {
                 <div class="submission-link-controls">
                     <input type="url" id="submissionLinkInput" name="submissionLink"
                            placeholder="https://drive.google.com/..." autocomplete="url" required>
-                    <button type="submit" class="primary-action">Lưu link</button>
+                    <button type="submit" class="primary-action">
+                        <i data-lucide="upload" aria-hidden="true"></i>
+                        Lưu link
+                    </button>
                 </div>
                 <p class="submission-link-message" id="submissionLinkMessage"
                    role="status" aria-live="polite"></p>

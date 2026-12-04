@@ -80,7 +80,6 @@
         ganttMonthPicker: $("#ganttMonthPicker"),
         ganttScroll: $(".gantt-scroll-container"),
         ganttChart: $("#ganttChart"),
-        ganttRange: $("#ganttRangeInfo"),
 
         upcomingList: $("#upcomingDeadlinesList"),
 
@@ -92,7 +91,6 @@
         detailTaskId: $("#calendarDetailTaskId"),
         detailEvent: $("#calendarDetailEvent"),
         detailType: $("#calendarDetailType"),
-        detailPriority: $("#calendarDetailPriority"),
         detailAssignees: $("#calendarDetailAssignees"),
         detailStart: $("#calendarDetailStartDate"),
         detailDeadline: $("#calendarDetailDeadline"),
@@ -372,22 +370,18 @@
         elements.currentEvent.title = label;
     }
 
-    function priorityLabel(priority) {
-        return {
-            low: "Thấp",
-            medium: "Trung bình",
-            high: "Cao"
-        }[String(priority || "").toLowerCase()] || "Chưa đặt";
-    }
-
     function getTaskRows() {
         const currentEventId = getCurrentEventId();
         let rows = state.tasks.filter(task =>
             !task.is_cancelled &&
-            task.status !== "cancelled" &&
-            currentEventId &&
-            String(task.event_id || "") === currentEventId
+            task.status !== "cancelled"
         );
+
+        if (currentEventId) {
+            rows = rows.filter(task =>
+                String(task.event_id || "") === currentEventId
+            );
+        }
 
         if (state.myTasksOnly && state.currentMemberId) {
             rows = rows.filter(task =>
@@ -904,10 +898,6 @@
             );
             if (elements.ganttScroll) elements.ganttScroll.scrollLeft = 0;
 
-            if (elements.ganttRange) {
-                elements.ganttRange.textContent = "";
-            }
-
             return;
         }
 
@@ -943,6 +933,7 @@
                 }
 
                 const date = new Date(year, month, index + 1);
+                const isWeekend = date.getDay() === 0 || date.getDay() === 6;
                 const dayLabel = isEnglish
                     ? new Intl.DateTimeFormat(
                         window.AppI18n?.locale || "en-US",
@@ -951,7 +942,7 @@
                     : date.getDay() === 0
                         ? "CN"
                         : `T${date.getDay() + 1}`;
-                return `<div class="gantt-day-header ${isTodayInMonth && date.getDate() === today.getDate() ? "is-today" : ""}">
+                return `<div class="gantt-day-header ${isWeekend ? "is-weekend" : ""} ${isTodayInMonth && date.getDate() === today.getDate() ? "is-today" : ""}">
                     <span>${escapeHTML(dayLabel)}</span>
                     <strong>${String(index + 1).padStart(2, "0")}</strong>
                 </div>`;
@@ -993,7 +984,7 @@
                 : (isEnglish ? "No start date" : "Chưa có ngày bắt đầu");
             const endLabel = formatDate(deadline, { day: "2-digit", month: "2-digit" });
             const dateRangeLabel = `${startLabel} – ${endLabel}`;
-            const title = `${task.task_title || (isEnglish ? "Untitled task" : "Công việc chưa có tên")} · ${dateRangeLabel} · ${progress}%`;
+            const title = `${task.task_title || (isEnglish ? "Untitled task" : "Công việc chưa có tên")} · ${dateRangeLabel}`;
             const taskRoles = getTaskRoles(task);
 
             const todayLine = isTodayInMonth && state.ganttScale === "day"
@@ -1009,26 +1000,13 @@
                     <div class="gantt-task-info">
 
                         <div class="gantt-task-name">
-
-                            ${escapeHTML(task.task_title || (isEnglish ? "Untitled task" : "Công việc chưa có tên"))}
-
-                            <span class="gantt-task-subtitle">
-                                ${escapeHTML(statusLabel(getStatus(task)))} · ${progress}%
+                            <span class="gantt-task-title">
+                                ${escapeHTML(task.task_title || (isEnglish ? "Untitled task" : "Công việc chưa có tên"))}
                             </span>
-
+                            <span class="gantt-task-group" title="${escapeHTML(taskRoles)}">
+                                ${escapeHTML(taskRoles)}
+                            </span>
                         </div>
-
-                        <span class="gantt-task-group" title="${escapeHTML(taskRoles)}">
-                            ${escapeHTML(taskRoles)}
-                        </span>
-
-                        <span class="gantt-task-date">
-                            ${recordedStart ? formatDate(recordedStart, { day: "2-digit", month: "2-digit" }) : "—"}
-                        </span>
-
-                        <span class="gantt-task-date">
-                            ${formatDate(deadline, { day: "2-digit", month: "2-digit" })}
-                        </span>
 
                     </div>
 
@@ -1036,7 +1014,13 @@
                          data-scale="${state.ganttScale}"
                          style="--gantt-columns:${columns}">
 
-                        ${Array.from({ length: columns }, () => '<span class="gantt-timeline-cell"></span>').join("")}
+                        ${Array.from({ length: columns }, (_, index) => {
+                            const date = state.ganttScale === "day"
+                                ? new Date(year, month, index + 1)
+                                : null;
+                            const isWeekend = date && (date.getDay() === 0 || date.getDay() === 6);
+                            return `<span class="gantt-timeline-cell ${isWeekend ? "is-weekend" : ""}"></span>`;
+                        }).join("")}
                         ${todayLine}
                         ${todayLabel}
                         <button type="button"
@@ -1045,7 +1029,6 @@
                                 data-task-id="${escapeHTML(task.task_id)}"
                                 title="${escapeHTML(title)}"
                                 aria-label="${escapeHTML(title)}">
-                            <span class="gantt-bar-label">${progress}%</span>
                             ${completed ? '<i data-lucide="check" aria-hidden="true"></i>' : ""}
                         </button>
                         <span class="gantt-deadline-diamond" style="left:calc(${((endIndex + 1) / columns) * 100}% - 5px);" aria-hidden="true"></span>
@@ -1062,9 +1045,6 @@
 
                 <div class="gantt-header-labels">
                     <span>Tên công việc</span>
-                    <span>Nhóm</span>
-                    <span>Bắt đầu</span>
-                    <span>Deadline</span>
                 </div>
 
                 <div class="gantt-timeline-area">
@@ -1095,11 +1075,6 @@
                 elements.ganttScroll.scrollLeft = 0;
                 updateGanttTodayLabelVisibility();
             });
-        }
-
-        if (elements.ganttRange) {
-            elements.ganttRange.textContent =
-                `${visibleItems.length} deadline trong ${formatMonth(state.currentDate)} · Hiển thị ngày bắt đầu và tiến độ từ database`;
         }
 
         refreshIcons();
@@ -1149,6 +1124,13 @@
                 button.dataset.view === view
             );
         });
+
+        if (view === "gantt" && elements.ganttScroll) {
+            requestAnimationFrame(() => {
+                elements.ganttScroll.scrollLeft = 0;
+                updateGanttTodayLabelVisibility();
+            });
+        }
     }
 
     function findTask(taskId) {
@@ -1209,10 +1191,6 @@
 
         if (elements.detailType) {
             elements.detailType.textContent = task.task_type || "Chưa phân loại";
-        }
-
-        if (elements.detailPriority) {
-            elements.detailPriority.textContent = priorityLabel(task.priority);
         }
 
         if (elements.detailAssignees) {
@@ -1622,7 +1600,6 @@
                         data_quality_flag,
                         status,
                         start_date,
-                        priority,
                         progress,
                         events (
                             event_label,

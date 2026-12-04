@@ -99,35 +99,112 @@ button {
     box-shadow: 0 2px 8px rgba(140, 70, 110, 0.04);
 }
 
+.settings-card-collapsible {
+    padding: 0;
+}
+
+.settings-card-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.settings-card-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.settings-card-toggle::marker {
+    content: "";
+}
+
+.settings-card-toggle:focus-visible {
+    border-radius: 11px;
+    outline: 3px solid rgba(217, 92, 147, 0.2);
+    outline-offset: -3px;
+}
+
+.settings-card-toggle-info {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 13px;
+}
+
+.settings-card-toggle-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.settings-card-title {
+    color: var(--setting-text);
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.settings-card-description {
+    color: var(--setting-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.settings-collapse-icon {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    place-items: center;
+    color: var(--setting-primary-dark);
+    background: var(--setting-primary-light);
+    border: 1px solid var(--setting-border);
+    border-radius: 8px;
+}
+
+.settings-collapse-icon svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.16s ease;
+}
+
+.settings-card-collapsible:not([open]) .settings-collapse-icon svg {
+    transform: rotate(-90deg);
+}
+
+.settings-card-collapsible > .settings-card-content {
+    min-width: 0;
+    padding: 0 25px 23px;
+}
+
 .appearance-settings-card {
     padding: 14px 18px;
 }
 
-.appearance-option {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.appearance-option-info {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 11px;
-}
-
-.appearance-option-info h2 {
-    margin: 0;
-    color: var(--setting-text);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.appearance-option-info .settings-icon {
+.appearance-settings-card .settings-icon {
     width: 34px;
     height: 34px;
     flex-basis: 34px;
+}
+
+.settings-card-static-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.language-settings-card .settings-card-static-heading {
+    margin-bottom: 15px;
+}
+
+.language-settings-card .settings-card-content {
+    padding: 0;
 }
 
 .theme-setting-button {
@@ -166,13 +243,6 @@ button {
     outline-offset: 2px;
 }
 
-.settings-card-heading {
-    display: flex;
-    align-items: flex-start;
-    gap: 13px;
-    margin-bottom: 20px;
-}
-
 .settings-icon {
     display: grid;
     width: 40px;
@@ -189,21 +259,36 @@ button {
     height: 19px;
 }
 
-.settings-card-heading h2,
-.notification-settings-heading h2 {
-    margin: 0 0 4px;
-    color: var(--setting-text);
-    font-size: 15px;
-    font-weight: 650;
-    line-height: 1.5;
+.language-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
 }
 
-.settings-card-heading p,
-.notification-settings-heading p {
-    margin: 0;
-    color: var(--setting-muted);
+.language-setting-row label {
+    color: var(--setting-text);
     font-size: 12px;
-    line-height: 1.6;
+    font-weight: 600;
+}
+
+.language-setting-row select {
+    width: min(220px, 55%);
+    min-height: 38px;
+    padding: 8px 10px;
+    color: var(--setting-text);
+    background: var(--setting-surface);
+    border: 1px solid var(--setting-border);
+    border-radius: 7px;
+    font-size: 12px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.language-setting-note {
+    display: block;
+    margin-top: 9px;
+    color: var(--setting-muted);
+    font-size: 10px;
 }
 
 .settings-form {
@@ -270,7 +355,7 @@ button {
 .settings-form input:focus,
 .reminder-field select:focus,
 .reminder-field input:focus,
-.notification-language-row select:focus {
+.language-setting-row select:focus {
     border-color: var(--setting-primary);
     box-shadow: 0 0 0 3px rgba(217, 92, 147, 0.12);
     outline: none;
@@ -374,28 +459,10 @@ button {
     height: 16px;
 }
 
-.settings-session-card {
+.notification-card-actions {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 20px;
-}
-
-.settings-session-card .settings-card-heading {
-    flex: 1 1 420px;
-    margin-bottom: 0;
-}
-
-.settings-session-card > .form-message {
-    flex: 1 0 100%;
-}
-
-.notification-settings-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 18px;
+    justify-content: flex-end;
+    margin: -5px 0 10px;
 }
 
 .settings-icon-button {
@@ -418,6 +485,10 @@ button {
     color: var(--setting-primary-dark);
     background: var(--setting-primary-light);
     border-color: #fdd9e8;
+}
+
+.settings-session-card .settings-card-content {
+    padding: 0;
 }
 
 .notification-account {
@@ -464,11 +535,70 @@ button {
     font-size: 11px;
 }
 
+.notification-group {
+    margin-top: 16px;
+}
+
+.notification-group + .notification-group {
+    margin-top: 17px;
+    padding-top: 16px;
+    border-top: 1px solid var(--setting-border);
+}
+
+.notification-group-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.notification-group-heading::-webkit-details-marker {
+    display: none;
+}
+
+.notification-group-heading::marker {
+    content: "";
+}
+
+.notification-group-heading:focus-visible {
+    border-radius: 6px;
+    outline: 3px solid rgba(217, 92, 147, 0.2);
+    outline-offset: 3px;
+}
+
 .notification-section-title {
-    margin: 22px 0 3px;
     color: var(--setting-text);
     font-size: 13px;
     font-weight: 650;
+}
+
+.notification-group-chevron {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+    color: var(--setting-primary-dark);
+    background: var(--setting-primary-light);
+    border: 1px solid var(--setting-border);
+    border-radius: 8px;
+}
+
+.notification-group-chevron svg {
+    width: 17px;
+    height: 17px;
+    transition: transform 0.16s ease;
+}
+
+.notification-group:not([open]) .notification-group-chevron svg {
+    transform: rotate(-90deg);
+}
+
+.notification-group-content {
+    margin-top: 3px;
 }
 
 .notification-option {
@@ -487,8 +617,7 @@ button {
     gap: 3px;
 }
 
-.notification-option strong,
-.notification-language-row strong {
+.notification-option strong {
     color: var(--setting-text);
     font-size: 12px;
     font-weight: 600;
@@ -587,8 +716,7 @@ button {
 }
 
 .reminder-field select,
-.reminder-field input,
-.notification-language-row select {
+.reminder-field input {
     width: 100%;
     min-height: 38px;
     padding: 8px 10px;
@@ -616,20 +744,6 @@ button {
 
 .notification-option-last {
     border-bottom: 0;
-}
-
-.notification-language-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 16px;
-    padding-top: 15px;
-    border-top: 1px solid var(--setting-border);
-}
-
-.notification-language-row select {
-    width: min(220px, 55%);
 }
 
 .notification-footnote {
@@ -664,26 +778,19 @@ button {
         gap: 13px;
     }
 
-    .settings-card {
-        padding: 19px 17px;
+    .settings-card-collapsible > .settings-card-content {
+        padding: 0 17px 19px;
     }
 
-    .settings-card-heading {
+    .settings-card-toggle {
+        padding-right: 17px;
+        padding-left: 17px;
+    }
+
+    .settings-card-toggle-info {
         gap: 11px;
     }
 
-    .settings-session-card {
-        align-items: flex-start;
-        gap: 14px;
-    }
-
-    .settings-session-card .settings-card-heading {
-        flex-basis: 100%;
-    }
-
-    .settings-session-card > .button {
-        margin-left: auto;
-    }
 }
 
 @media (max-width: 480px) {
@@ -692,8 +799,12 @@ button {
         padding-left: 12px;
     }
 
-    .settings-card {
-        padding: 17px 14px;
+    .settings-card-collapsible > .settings-card-content {
+        padding: 0 14px 17px;
+    }
+
+    .settings-card-toggle {
+        padding: 16px 14px;
     }
 
     .reminder-options {

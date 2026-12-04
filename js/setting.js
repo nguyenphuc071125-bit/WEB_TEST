@@ -27,10 +27,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const notificationSettings = {
         newTasks: document.getElementById("notifyNewTasks"),
         deadlines: document.getElementById("notifyDeadlines"),
-        leadHours: document.getElementById("reminderLeadHours"),
-        reminderTime: document.getElementById("reminderTime"),
         overdue: document.getElementById("notifyOverdue"),
-        language: document.getElementById("settingsLanguage"),
+        taskComments: document.getElementById("notifyTaskComments"),
+        taskMentions: document.getElementById("notifyTaskMentions"),
+        emailDeadlineReminder: document.getElementById("emailDeadlineReminder"),
+        emailDailySummary: document.getElementById("emailDailySummary"),
+        leadHours: document.getElementById("reminderLeadHours"),
         options: document.getElementById("reminderOptions"),
         preview: document.getElementById("reminderPreview"),
         save: document.getElementById("saveNotificationSettings"),
@@ -39,50 +41,68 @@ document.addEventListener("DOMContentLoaded", async () => {
         status: document.getElementById("notificationSaveStatus")
     };
     const defaultNotificationSettings = {
-        notify_new_tasks: true,
-        notify_deadlines: true,
+        inapp_task_assigned: true,
+        inapp_deadline_reminder: true,
+        inapp_deadline_overdue: true,
+        inapp_task_comment: true,
+        inapp_task_mention: true,
+        email_deadline_reminder: true,
+        email_daily_summary: true,
         reminder_lead_hours: 24,
-        reminder_time: "08:00",
-        notify_overdue: true,
-        language: window.AppI18n?.language || "vi"
     };
     let savedNotificationSettings = { ...defaultNotificationSettings };
+    let notificationMemberId = null;
+    let notificationWorkspaceId = null;
 
     function readNotificationSettings() {
         return {
-            notify_new_tasks: notificationSettings.newTasks.checked,
-            notify_deadlines: notificationSettings.deadlines.checked,
+            inapp_task_assigned: notificationSettings.newTasks.checked,
+            inapp_deadline_reminder: notificationSettings.deadlines.checked,
+            inapp_deadline_overdue: notificationSettings.overdue.checked,
+            inapp_task_comment: notificationSettings.taskComments.checked,
+            inapp_task_mention: notificationSettings.taskMentions.checked,
+            email_deadline_reminder: notificationSettings.emailDeadlineReminder.checked,
+            email_daily_summary: notificationSettings.emailDailySummary.checked,
             reminder_lead_hours: Number(notificationSettings.leadHours.value),
-            reminder_time: notificationSettings.reminderTime.value || "08:00",
-            notify_overdue: notificationSettings.overdue.checked,
-            language: notificationSettings.language.value === "en" ? "en" : "vi"
         };
     }
 
-    function applyNotificationSettings(settings) {
-        notificationSettings.newTasks.checked = settings.notify_new_tasks;
-        notificationSettings.deadlines.checked = settings.notify_deadlines;
-        notificationSettings.leadHours.value = String(settings.reminder_lead_hours);
-        notificationSettings.reminderTime.value = String(settings.reminder_time || "08:00").slice(0, 5);
-        notificationSettings.overdue.checked = settings.notify_overdue;
-        notificationSettings.language.value = settings.language === "en" ? "en" : "vi";
-        notificationSettings.options.hidden = !settings.notify_deadlines;
-        notificationSettings.preview.textContent = settings.language === "en"
-            ? `Every day at ${notificationSettings.reminderTime.value}, remind me about tasks due within the next ${settings.reminder_lead_hours} hours.`
-            : `Mỗi ngày lúc ${notificationSettings.reminderTime.value}, nhắc công việc đến hạn trong ${settings.reminder_lead_hours} giờ tới.`;
+    function updateReminderPreview(hours = notificationSettings.leadHours.value) {
+        const language = window.AppI18n?.language || "vi";
+        const displayHours = Number.isInteger(Number(hours)) && Number(hours) > 0
+            ? Number(hours)
+            : "—";
+        notificationSettings.preview.textContent = language === "en"
+            ? `Remind me about tasks due within the next ${displayHours} hours.`
+            : `Nhắc các công việc đến hạn trong ${displayHours} giờ tới.`;
     }
 
-    async function loadNotificationSettings() {
+    function applyNotificationSettings(settings) {
+        notificationSettings.newTasks.checked = settings.inapp_task_assigned;
+        notificationSettings.deadlines.checked = settings.inapp_deadline_reminder;
+        notificationSettings.overdue.checked = settings.inapp_deadline_overdue;
+        notificationSettings.taskComments.checked = settings.inapp_task_comment;
+        notificationSettings.taskMentions.checked = settings.inapp_task_mention;
+        notificationSettings.emailDeadlineReminder.checked = settings.email_deadline_reminder;
+        notificationSettings.emailDailySummary.checked = settings.email_daily_summary;
+        notificationSettings.leadHours.value = String(settings.reminder_lead_hours);
+        notificationSettings.options.hidden =
+            !settings.inapp_deadline_reminder && !settings.email_deadline_reminder;
+        updateReminderPreview(settings.reminder_lead_hours);
+    }
+
+    async function loadNotificationSettings(memberId) {
+        if (!memberId) {
+            throw new Error("Tài khoản chưa được liên kết với thành viên trong workspace.");
+        }
         const { data, error } = await client
-            .from("user_notification_preferences")
-            .select("notify_new_tasks, notify_deadlines, reminder_lead_hours, reminder_time, notify_overdue, language")
-            .eq("user_id", user.id)
+            .from("notification_settings")
+            .select("inapp_task_assigned, inapp_deadline_reminder, inapp_deadline_overdue, inapp_task_comment, inapp_task_mention, email_deadline_reminder, email_daily_summary, reminder_lead_hours")
+            .eq("member_id", memberId)
             .maybeSingle();
         if (error) throw error;
         savedNotificationSettings = { ...defaultNotificationSettings, ...(data || {}) };
-        savedNotificationSettings.reminder_time = String(savedNotificationSettings.reminder_time).slice(0, 5);
         applyNotificationSettings(savedNotificationSettings);
-        window.AppI18n?.setLanguage(savedNotificationSettings.language);
     }
 
     if (notificationSettings.save) {
@@ -91,13 +111,31 @@ document.addEventListener("DOMContentLoaded", async () => {
             notificationSettings.save.disabled = true;
             try {
                 const settings = readNotificationSettings();
+                if (!Number.isInteger(settings.reminder_lead_hours) ||
+                    settings.reminder_lead_hours < 1 ||
+                    settings.reminder_lead_hours > 168) {
+                    showMessage(
+                        "notificationSaveStatus",
+                        "Nhập thời gian nhắc hợp lệ từ 1 đến 168 giờ.",
+                        "error"
+                    );
+                    notificationSettings.leadHours.focus();
+                    return;
+                }
+                if (!notificationMemberId) {
+                    throw new Error("Tài khoản chưa được liên kết với thành viên trong workspace.");
+                }
                 const { error } = await client
-                    .from("user_notification_preferences")
-                    .upsert({ user_id: user.id, ...settings }, { onConflict: "user_id" });
+                    .from("notification_settings")
+                    .upsert({
+                        member_id: notificationMemberId,
+                        workspace_id: notificationWorkspaceId,
+                        ...settings,
+                        updated_at: new Date().toISOString()
+                    }, { onConflict: "member_id" });
                 if (error) throw error;
                 savedNotificationSettings = settings;
                 applyNotificationSettings(settings);
-                window.AppI18n?.setLanguage(settings.language);
                 showMessage("notificationSaveStatus", "Đã lưu cài đặt thông báo.", "success");
             } catch (error) {
                 showMessage("notificationSaveStatus", `Không lưu được cài đặt: ${error.message}`, "error");
@@ -109,17 +147,23 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const cancelNotificationChanges = () => {
         applyNotificationSettings(savedNotificationSettings);
-        window.AppI18n?.setLanguage(savedNotificationSettings.language);
         showMessage("notificationSaveStatus", "Đã khôi phục cài đặt đã lưu.");
     };
     notificationSettings.cancel?.addEventListener("click", cancelNotificationChanges);
     notificationSettings.reset?.addEventListener("click", cancelNotificationChanges);
-    [notificationSettings.leadHours, notificationSettings.reminderTime].forEach(input =>
-        input?.addEventListener("change", () => applyNotificationSettings(readNotificationSettings()))
+    notificationSettings.leadHours?.addEventListener("input", () =>
+        updateReminderPreview(notificationSettings.leadHours.value)
     );
-    notificationSettings.deadlines?.addEventListener("change", () => {
-        notificationSettings.options.hidden = !notificationSettings.deadlines.checked;
+    window.addEventListener("app-language-changed", () => {
+        updateReminderPreview();
     });
+    const syncReminderOptions = () => {
+        notificationSettings.options.hidden =
+            !notificationSettings.deadlines.checked &&
+            !notificationSettings.emailDeadlineReminder.checked;
+    };
+    notificationSettings.deadlines?.addEventListener("change", syncReminderOptions);
+    notificationSettings.emailDeadlineReminder?.addEventListener("change", syncReminderOptions);
 
     function showMessage(id, message, type = "") {
         const element = document.getElementById(id);
@@ -144,8 +188,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         ? await window.loadAppUser()
         : null;
 
+    notificationMemberId = appUser?.memberId || null;
+    notificationWorkspaceId = appUser?.workspaceId || null;
     try {
-        await loadNotificationSettings();
+        await loadNotificationSettings(notificationMemberId);
     } catch (error) {
         console.error("Unable to load notification settings:", error);
         showMessage("notificationSaveStatus", `Không tải được cài đặt thông báo: ${error.message}`, "error");
