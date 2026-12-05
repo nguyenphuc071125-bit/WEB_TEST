@@ -2,54 +2,13 @@
 /* =====================================================
    MULTIMEDIATASK - TASK LIST
    Theme: MultimediaTask
-   Primary: #d95c93
+   Primary: var(--primary)
 ===================================================== */
 
 
 /* =====================================================
    1. ROOT & RESET
 ===================================================== */
-
-:root {
-    --primary: #d95c93;
-    --primary-dark: #b8427a;
-    --primary-light: #ffeaf3;
-    --primary-soft: #fff5f9;
-
-    --background: #fff8fb;
-    --surface: #FFFFFF;
-    --surface-secondary: #fff8fb;
-
-    --text-primary: #4a3550;
-    --text-secondary: #8e7a98;
-    --text-muted: #a995b2;
-
-    --border: #f5dce8;
-    --border-dark: #efc9dc;
-
-    --success: #3fb58a;
-    --success-bg: #e6f8f0;
-
-    --warning: #e9a23b;
-    --warning-bg: #fff3dc;
-
-    --danger: #d9404f;
-    --danger-bg: #ffecef;
-
-    --info: #e58eb3;
-    --info-bg: #ffedf5;
-
-    --radius-sm: 7px;
-    --radius-md: 10px;
-    --radius-lg: 13px;
-
-    --shadow-sm: 0 2px 8px rgba(140, 70, 110, 0.04);
-
-    --shadow-md: 0 8px 28px rgba(140, 70, 110, 0.12);
-
-    --transition: all 0.2s ease;
-}
-
 
 * {
     margin: 0;
@@ -136,7 +95,7 @@ svg {
 
     min-height: 100vh;
 
-    padding: 25px 32px 35px;
+    padding: 25px var(--space-8) 35px;
 
     background: var(--background);
 }
@@ -149,7 +108,7 @@ svg {
     align-items: center;
     justify-content: space-between;
 
-    gap: 20px;
+    gap: var(--space-5);
 
     margin-bottom: 27px;
 }
@@ -168,14 +127,14 @@ svg {
 
 .page-heading p {
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--fs-sm);
 }
 
 
 .page-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
 }
 
 
@@ -187,14 +146,14 @@ svg {
 
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-2-5);
 
     padding: 0 13px;
 
     background: var(--surface);
     border: 1px solid var(--border);
 
-    border-radius: 10px;
+    border-radius: var(--radius-md);
 
     transition: var(--transition);
 }
@@ -223,7 +182,7 @@ svg {
     color: var(--text-primary);
     background: transparent;
 
-    font-size: 13px;
+    font-size: var(--fs-sm);
 }
 
 
@@ -240,17 +199,17 @@ svg {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--space-2);
 
     padding: 0 15px;
 
     background: var(--surface);
 
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
 
     color: var(--text-primary);
-    font-size: 13px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 
     transition: var(--transition);
@@ -284,10 +243,10 @@ svg {
 
 
 .summary-context {
-    font-size: 11px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
 
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
 }
 
 
@@ -313,38 +272,38 @@ svg {
 }
 
 .summary-grid .summary-card:nth-child(2) {
-    border-color: #f1cf9a;
-    background: #fff8e9;
+    border-color: var(--palette-color-f1cf9a);
+    background: var(--palette-color-fff8e9);
 }
 .summary-grid .summary-card:nth-child(2) .summary-card-header,
 .summary-grid .summary-card:nth-child(2) .summary-card-header svg,
 .summary-grid .summary-card:nth-child(2) > strong {
-    color: #c17a29;
+    color: var(--palette-color-c17a29);
 }
 
 .summary-grid .summary-card:nth-child(3) {
-    border-color: #b7ddca;
-    background: #edf9f3;
+    border-color: var(--palette-color-b7ddca);
+    background: var(--palette-color-edf9f3);
 }
 .summary-grid .summary-card:nth-child(3) .summary-card-header,
 .summary-grid .summary-card:nth-child(3) .summary-card-header svg,
 .summary-grid .summary-card:nth-child(3) > strong {
-    color: #4a9a73;
+    color: var(--palette-color-4a9a73);
 }
 
 .summary-grid .summary-card:nth-child(4) {
-    border-color: #d2c5ed;
-    background: #f6f1ff;
+    border-color: var(--palette-color-d2c5ed);
+    background: var(--palette-color-f6f1ff);
 }
 .summary-grid .summary-card:nth-child(4) .summary-card-header,
 .summary-grid .summary-card:nth-child(4) .summary-card-header svg,
 .summary-grid .summary-card:nth-child(4) > strong {
-    color: #8061b5;
+    color: var(--palette-color-8061b5);
 }
 
 .summary-grid .summary-card:nth-child(5) {
-    border-color: #efb1b0;
-    background: #fff1f1;
+    border-color: var(--palette-color-efb1b0);
+    background: var(--palette-color-fff1f1);
 }
 
 button.summary-card {
@@ -356,13 +315,13 @@ button.summary-card {
 
 .overdue-summary-card .summary-card-header,
 .overdue-summary-card > strong {
-    color: #c93345;
+    color: var(--danger);
 }
 
 .overdue-summary-card:hover,
 .overdue-summary-card.is-active {
-    border-color: #F2A39D;
-    background: #FFF6F5;
+    border-color: var(--palette-color-f2a39d);
+    background: var(--palette-color-fff6f5);
 }
 
 .overdue-summary-card:focus-visible {
@@ -373,17 +332,17 @@ button.summary-card {
 .team-deadline-alert {
     margin: -4px 0 18px;
     padding: 14px;
-    background: #FFFBF2;
-    border: 1px solid #F3D28B;
-    border-radius: 10px;
+    background: var(--palette-color-fffbf2);
+    border: 1px solid var(--palette-color-f3d28b);
+    border-radius: var(--radius-md);
 }
 
 .team-deadline-heading {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-    padding: 4px;
+    gap: var(--space-2-5);
+    margin-bottom: var(--space-2-5);
+    padding: var(--space-1);
 }
 
 .team-deadline-icon {
@@ -392,9 +351,9 @@ button.summary-card {
     height: 34px;
     flex: 0 0 34px;
     place-items: center;
-    color: #9A6700;
-    background: #FFF1CC;
-    border-radius: 10px;
+    color: var(--palette-color-9a6700);
+    background: var(--palette-color-fff1cc);
+    border-radius: var(--radius-md);
 }
 
 .team-deadline-icon svg {
@@ -404,15 +363,15 @@ button.summary-card {
 
 .team-deadline-heading h2 {
     margin: 0;
-    color: #754F00;
-    font-size: 13px;
+    color: var(--palette-color-754f00);
+    font-size: var(--fs-sm);
     font-weight: 700;
 }
 
 .team-deadline-heading p {
-    margin-top: 4px;
-    color: #806B43;
-    font-size: 10px;
+    margin-top: var(--space-1);
+    color: var(--palette-color-806b43);
+    font-size: var(--fs-sm);
     line-height: 1.5;
 }
 
@@ -424,10 +383,10 @@ button.summary-card {
     place-items: center;
     margin-left: auto;
     padding: 0 7px;
-    color: #805A11;
-    background: #FFF0C2;
+    color: var(--palette-color-805a11);
+    background: var(--palette-color-fff0c2);
     border-radius: 50%;
-    font-size: 11px;
+    font-size: var(--fs-sm);
 }
 
 .team-deadline-list {
@@ -442,18 +401,18 @@ button.summary-card {
     width: 100%;
     min-width: 0;
     align-items: center;
-    gap: 10px;
-    padding: 6px 9px;
+    gap: var(--space-2-5);
+    padding: var(--space-1-5) 9px;
     color: var(--text-primary);
-    background: #fff;
-    border: 1px solid #F3E4BE;
-    border-radius: 8px;
+    background: var(--palette-color-fff);
+    border: 1px solid var(--palette-color-f3e4be);
+    border-radius: var(--radius-soft);
     transition: var(--transition);
 }
 
 .team-deadline-item:hover {
-    border-color: #D9AE4B;
-    background: #FFFEFA;
+    border-color: var(--palette-color-d9ae4b);
+    background: var(--palette-color-fffefa);
     box-shadow: var(--shadow-sm);
 }
 
@@ -475,7 +434,7 @@ button.summary-card {
     min-width: 0;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-4);
     padding: 3px 2px;
     color: inherit;
     text-align: left;
@@ -490,9 +449,9 @@ button.summary-card {
 .team-deadline-controls {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin: 0 0 10px;
-    padding: 0 4px;
+    gap: var(--space-2-5);
+    margin: 0 0 var(--space-2-5);
+    padding: 0 var(--space-1);
 }
 
 .team-deadline-range,
@@ -500,8 +459,8 @@ button.summary-card {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    color: #806B43;
-    font-size: 11px;
+    color: var(--palette-color-806b43);
+    font-size: var(--fs-sm);
 }
 
 .team-deadline-range input[type="number"] {
@@ -509,9 +468,9 @@ button.summary-card {
     min-height: 34px;
     padding: 0 9px;
     color: var(--text-primary);
-    background: #fff;
-    border: 1px solid #F3E4BE;
-    border-radius: 7px;
+    background: var(--palette-color-fff);
+    border: 1px solid var(--palette-color-f3e4be);
+    border-radius: var(--radius-sm);
 }
 
 .team-deadline-select-all input {
@@ -523,15 +482,15 @@ button.summary-card {
 .team-deadline-remind-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     min-height: 34px;
     margin-left: auto;
     padding: 0 11px;
-    color: #fff;
+    color: var(--palette-color-fff);
     background: var(--primary);
     border: 0;
-    border-radius: 7px;
-    font-size: 11px;
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
@@ -545,9 +504,9 @@ button.summary-card {
 }
 
 .team-deadline-feedback {
-    margin: 8px 4px 0;
+    margin: var(--space-2) var(--space-1) 0;
     color: var(--success);
-    font-size: 11px;
+    font-size: var(--fs-sm);
 }
 
 .team-deadline-feedback.is-error {
@@ -565,7 +524,7 @@ button.summary-card {
 .team-deadline-task-info strong {
     overflow: hidden;
     color: var(--text-primary);
-    font-size: 10px;
+    font-size: var(--fs-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -573,7 +532,7 @@ button.summary-card {
 .team-deadline-task-info small,
 .team-deadline-task-due small {
     color: var(--text-muted);
-    font-size: 9px;
+    font-size: var(--fs-sm);
 }
 
 .team-deadline-task-due {
@@ -583,23 +542,23 @@ button.summary-card {
 }
 
 .team-deadline-task-due strong {
-    color: #9A6700;
-    font-size: 10px;
+    color: var(--palette-color-9a6700);
+    font-size: var(--fs-sm);
 }
 
 .team-deadline-empty {
     margin: 0;
     padding: 13px;
     color: var(--text-secondary);
-    font-size: 11px;
-    background: #fff;
-    border: 1px solid #F3E4BE;
-    border-radius: 8px;
+    font-size: var(--fs-sm);
+    background: var(--palette-color-fff);
+    border: 1px solid var(--palette-color-f3e4be);
+    border-radius: var(--radius-soft);
 }
 
 
 .summary-card:hover {
-    border-color: #f6cbdd;
+    border-color: var(--palette-color-f6cbdd);
     box-shadow: var(--shadow-sm);
 }
 
@@ -611,8 +570,8 @@ button.summary-card {
 
     color: var(--text-secondary);
 
-    font-size: 12px;
-    margin-bottom: 8px;
+    font-size: var(--fs-sm);
+    margin-bottom: var(--space-2);
 }
 
 
@@ -650,9 +609,9 @@ button.summary-card {
     align-items: center;
     flex-wrap: wrap;
 
-    gap: 8px;
+    gap: var(--space-2);
 
-    margin-bottom: 12px;
+    margin-bottom: var(--space-3);
 }
 
 
@@ -667,7 +626,7 @@ button.summary-card {
     border-radius: 9px;
 
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
 
     transition: var(--transition);
@@ -710,15 +669,15 @@ button.summary-card {
 .status-tab {
     min-height: 33px;
 
-    padding: 0 12px;
+    padding: 0 var(--space-3);
 
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
 
     background: transparent;
 
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: var(--fs-sm);
 
     transition: var(--transition);
 }
@@ -733,19 +692,19 @@ button.summary-card {
 .status-tab.active {
     background: var(--primary-light);
     color: var(--primary);
-    border-color: #ffe0ed;
+    border-color: var(--palette-color-ffe0ed);
 
     font-weight: 600;
 }
 
 .overdue-status-tab.active {
-    color: #c93345;
-    background: #FFF0EE;
-    border-color: #F2A39D;
+    color: var(--danger);
+    background: var(--palette-color-fff0ee);
+    border-color: var(--palette-color-f2a39d);
 }
 
 .overdue-status-tab span {
-    margin-left: 4px;
+    margin-left: var(--space-1);
     font-weight: 700;
 }
 
@@ -760,7 +719,7 @@ button.summary-card {
     align-items: center;
     gap: 7px;
 
-    padding: 0 10px;
+    padding: 0 var(--space-2-5);
 
     border: 1px solid var(--border);
     border-radius: 9px;
@@ -790,7 +749,7 @@ button.summary-card {
     color: var(--text-primary);
     background: transparent;
 
-    font-size: 11px;
+    font-size: var(--fs-sm);
     cursor: pointer;
 }
 
@@ -809,7 +768,7 @@ button.summary-card {
     width: min(440px, calc(100vw - 32px));
     max-height: min(70vh, 560px);
     overflow-y: auto;
-    padding: 16px;
+    padding: var(--space-4);
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -824,7 +783,7 @@ button.summary-card {
 
 .filter-panel-label {
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
@@ -837,14 +796,14 @@ button.summary-card {
 .filter-field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1-5);
 
     min-width: 180px;
 }
 
 
 .filter-field label {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--text-secondary);
 }
@@ -853,10 +812,10 @@ button.summary-card {
 .filter-field select {
     height: 38px;
 
-    padding: 0 10px;
+    padding: 0 var(--space-2-5);
 
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
 
     background: white;
 
@@ -879,15 +838,15 @@ button.summary-card {
     background: var(--primary-light);
 
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
 
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
 
 .reset-filter-btn:hover {
-    background: #ffe2ee;
+    background: var(--palette-color-ffe2ee);
 }
 
 
@@ -908,9 +867,9 @@ button.summary-card {
 
 
 .table-result-info {
-    padding: 12px 15px 0;
+    padding: var(--space-3) 15px 0;
 
-    font-size: 11px;
+    font-size: var(--fs-sm);
     color: var(--text-secondary);
 }
 
@@ -945,7 +904,7 @@ button.summary-card {
     text-align: left;
     white-space: nowrap;
 
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 
     color: var(--text-secondary);
@@ -959,9 +918,9 @@ button.summary-card {
 .task-table td {
     height: 55px;
 
-    padding: 10px 13px;
+    padding: var(--space-2-5) 13px;
 
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--text-primary);
 
     border-bottom: 1px solid var(--border);
@@ -999,7 +958,7 @@ button.summary-card {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: var(--space-1);
 }
 
 .overdue-badge {
@@ -1007,20 +966,20 @@ button.summary-card {
     align-items: center;
     width: fit-content;
     padding: 3px 7px;
-    border-radius: 999px;
-    background: #FFF0EE;
-    color: #c93345;
-    font-size: 9px;
+    border-radius: var(--radius-pill);
+    background: var(--palette-color-fff0ee);
+    color: var(--danger);
+    font-size: var(--fs-sm);
     font-weight: 700;
     white-space: nowrap;
 }
 
 .detail-overdue-badge {
-    font-size: 10px;
+    font-size: var(--fs-sm);
 }
 
 .task-row-overdue td:first-child {
-    box-shadow: inset 3px 0 #d9404f;
+    box-shadow: inset 3px 0 var(--danger);
 }
 
 
@@ -1031,15 +990,15 @@ button.summary-card {
 
 .task-row-meta {
     display: block;
-    margin-top: 4px;
+    margin-top: var(--space-1);
     color: var(--text-secondary);
-    font-size: 10px;
+    font-size: var(--fs-sm);
     font-weight: 400;
 }
 
 .status-cancelled {
-    background: #ffecef;
-    color: #b94b52;
+    background: var(--danger-bg);
+    color: var(--palette-color-b94b52);
 }
 
 /* Group chip */
@@ -1048,14 +1007,14 @@ button.summary-card {
     display: inline-flex;
     align-items: center;
 
-    padding: 4px 9px;
+    padding: var(--space-1) 9px;
 
-    background: #f6f2f5;
+    background: var(--palette-color-f6f2f5);
     color: var(--text-secondary);
 
-    border-radius: 6px;
+    border-radius: var(--radius-tight);
 
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 500;
 }
 
@@ -1068,7 +1027,7 @@ button.summary-card {
 
     gap: 5px;
 
-    font-size: 11px;
+    font-size: var(--fs-sm);
     white-space: nowrap;
 }
 
@@ -1094,34 +1053,23 @@ button.summary-card {
     display: inline-flex;
     align-items: center;
 
-    gap: 6px;
+    gap: var(--space-1-5);
 
     padding: 5px 9px;
 
-    border-radius: 7px;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-sm);
 
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 500;
 
     white-space: nowrap;
 }
 
 
-.status-chip::before {
-    content: "";
-
-    width: 7px;
-    height: 7px;
-
-    border-radius: 50%;
-
-    background: currentColor;
-}
-
-
 .status-not_started {
     color: var(--text-secondary);
-    background: #f5f0f4;
+    background: var(--palette-color-f5f0f4);
 }
 
 
@@ -1136,6 +1084,16 @@ button.summary-card {
     background: var(--warning-bg);
 }
 
+.status-chip::before {
+    content: "○";
+    font-weight: 800;
+}
+
+.status-in_progress::before { content: "↻"; }
+.status-pending_review::before { content: "!"; }
+.status-completed::before { content: "✓"; }
+.status-cancelled::before { content: "×"; }
+
 
 .status-completed {
     color: var(--success);
@@ -1146,13 +1104,10 @@ button.summary-card {
 /* Empty table */
 
 .table-message {
-    height: 130px !important;
-
-    text-align: center !important;
-
-    color: var(--text-muted) !important;
-
-    font-size: 13px !important;
+    height: 130px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
 }
 
 
@@ -1174,7 +1129,7 @@ button.summary-card {
 
 
 .table-footer > span {
-    font-size: 11px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
 }
 
@@ -1182,9 +1137,9 @@ button.summary-card {
 .pagination {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-2-5);
 
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--text-primary);
 }
 
@@ -1202,7 +1157,7 @@ button.summary-card {
 
     color: var(--text-secondary);
 
-    border-radius: 6px;
+    border-radius: var(--radius-tight);
 }
 
 
@@ -1225,12 +1180,12 @@ button.summary-card {
 .page-note {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
 
     margin-top: 15px;
 
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: var(--fs-sm);
 }
 
 .page-note[hidden] {
@@ -1319,7 +1274,7 @@ button.summary-card {
     height: 55px;
     min-height: 55px;
 
-    padding: 0 20px;
+    padding: 0 var(--space-5);
 
     display: flex;
     align-items: center;
@@ -1338,8 +1293,8 @@ button.summary-card {
 
 .drawer-close-btn,
 .modal-close-btn {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
 
     display: flex;
     align-items: center;
@@ -1350,7 +1305,7 @@ button.summary-card {
 
     color: var(--text-secondary);
 
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
 
     transition: var(--transition);
 }
@@ -1371,24 +1326,24 @@ button.summary-card {
 
     overflow-y: auto;
 
-    padding: 21px 20px 25px;
+    padding: 21px var(--space-5) 25px;
 
     scrollbar-width: thin;
-    scrollbar-color: #efc9dc transparent;
+    scrollbar-color: var(--border-dark) transparent;
 }
 
 .detail-back-button {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    margin: 0 0 16px;
-    padding: 8px 11px;
+    margin: 0 0 var(--space-4);
+    padding: var(--space-2) 11px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
     background: var(--surface);
     color: var(--primary);
     font: inherit;
-    font-size: 11px;
+    font-size: var(--fs-sm);
     cursor: pointer;
     transition: var(--transition);
 }
@@ -1409,8 +1364,8 @@ button.summary-card {
 
 
 .drawer-content::-webkit-scrollbar-thumb {
-    background: #efc9dc;
-    border-radius: 10px;
+    background: var(--border-dark);
+    border-radius: var(--radius-md);
 }
 
 
@@ -1436,27 +1391,27 @@ button.summary-card {
 .task-status-priority {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 
 .detail-section h3 {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--text-primary);
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
 }
 
 
 .detail-section h4,
 .task-comments-section h4 {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--text-primary);
 }
 
 
 .detail-description {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     line-height: 1.7;
 
     color: var(--text-secondary);
@@ -1478,7 +1433,7 @@ button.summary-card {
     background: var(--surface-secondary);
     border: 1px solid var(--border);
 
-    border-radius: 10px;
+    border-radius: var(--radius-md);
 }
 
 
@@ -1487,19 +1442,19 @@ button.summary-card {
     align-items: flex-start;
     justify-content: space-between;
 
-    gap: 10px;
+    gap: var(--space-2-5);
 }
 
 
 .meta-item span {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: var(--fs-sm);
 }
 
 
 .meta-item strong {
     color: var(--text-primary);
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 
     text-align: right;
@@ -1519,7 +1474,7 @@ button.summary-card {
 
 .section-heading > span {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: var(--fs-sm);
 }
 
 
@@ -1529,13 +1484,13 @@ button.summary-card {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
 
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .assignment-list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .assignment-item {
@@ -1550,7 +1505,7 @@ button.summary-card {
     align-items: center;
     gap: 9px;
 
-    padding: 10px;
+    padding: var(--space-2-5);
 
     background: var(--surface);
     border: 1px solid var(--border);
@@ -1562,13 +1517,13 @@ button.summary-card {
 
 .task-attachment-list {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .task-attachment-row {
     display: flex;
     align-items: stretch;
-    gap: 8px;
+    gap: var(--space-2);
     min-width: 0;
 }
 
@@ -1584,20 +1539,20 @@ button.summary-card {
 
 .task-attachment-delete {
     flex-shrink: 0;
-    padding: 0 12px;
-    border: 1px solid #f0d3d3;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--palette-color-f0d3d3);
     border-radius: 9px;
-    background: #fff8f8;
+    background: var(--palette-color-fff8f8);
     color: var(--danger);
     font: inherit;
-    font-size: 10px;
+    font-size: var(--fs-sm);
     cursor: pointer;
     transition: var(--transition);
 }
 
 .task-attachment-delete:hover {
     border-color: var(--danger);
-    background: #ffecef;
+    background: var(--danger-bg);
 }
 
 .task-attachment-delete:disabled {
@@ -1631,7 +1586,7 @@ button.summary-card {
 
 
 .attachment-item strong {
-    font-size: 10px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 
     overflow: hidden;
@@ -1641,14 +1596,14 @@ button.summary-card {
 
 
 .attachment-item small {
-    font-size: 9px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
 }
 
 
 .attachment-empty,
 .comment-empty {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
 }
 
@@ -1657,7 +1612,7 @@ button.summary-card {
 
 .progress-value {
     color: var(--primary) !important;
-    font-size: 12px !important;
+    font-size: var(--fs-sm) !important;
     font-weight: 700;
 }
 
@@ -1666,9 +1621,9 @@ button.summary-card {
     width: 100%;
     height: 6px;
 
-    background: #f1e9ef;
+    background: var(--palette-color-f1e9ef);
 
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
     overflow: hidden;
 }
 
@@ -1678,14 +1633,14 @@ button.summary-card {
 
     background: var(--primary);
 
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
 
     transition: width 0.3s ease;
 }
 
 .dependency-list, .assignee-contact-list {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
     padding: 0;
     margin: 0;
     list-style: none;
@@ -1693,7 +1648,7 @@ button.summary-card {
 
 .backup-member-list {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .backup-member-chip {
@@ -1702,16 +1657,16 @@ button.summary-card {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 10px;
+    column-gap: var(--space-2-5);
     row-gap: 3px;
     width: fit-content;
     max-width: 100%;
     padding: 9px 11px;
-    border: 1px solid #f3c0d8;
-    border-radius: 10px;
-    background: #fff3f8;
-    color: #b8427a;
-    font-size: 12px;
+    border: 1px solid var(--palette-color-f3c0d8);
+    border-radius: var(--radius-md);
+    background: var(--palette-color-fff3f8);
+    color: var(--primary-dark);
+    font-size: var(--fs-sm);
 }
 
 .backup-member-chip strong {
@@ -1721,24 +1676,24 @@ button.summary-card {
 .backup-member-chip a {
     max-width: 100%;
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: var(--fs-sm);
     overflow-wrap: anywhere;
 }
 
 .backup-member-chip small {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: var(--fs-sm);
 }
 
 .dependency-item, .assignee-contact {
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    gap: var(--space-2-5);
+    padding: var(--space-2-5) var(--space-3);
     border: 1px solid var(--border);
     border-radius: 9px;
-    background: #fff8fb;
+    background: var(--palette-color-fff8fb);
 }
 
 .dependency-task, .assignee-contact-info {
@@ -1746,7 +1701,7 @@ button.summary-card {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
 }
 
 .dependency-task {
@@ -1760,44 +1715,44 @@ button.summary-card {
 
 .dependency-task:hover strong { color: var(--primary); }
 .dependency-task:disabled { cursor: default; }
-.dependency-open-label { color: var(--primary); font-size: 9px; }
+.dependency-open-label { color: var(--primary); font-size: var(--fs-sm); }
 
 .dependency-task strong, .assignee-contact-info strong {
     overflow: hidden;
     color: var(--text-primary);
-    font-size: 10px;
+    font-size: var(--fs-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .dependency-task small, .assignee-contact-info small {
     color: var(--text-muted);
-    font-size: 9px;
+    font-size: var(--fs-sm);
 }
 
 .assignee-contact > a {
     color: var(--primary);
-    font-size: 9px;
+    font-size: var(--fs-sm);
     overflow-wrap: anywhere;
 }
 
 .contact-unavailable {
     color: var(--text-muted);
-    font-size: 9px;
+    font-size: var(--fs-sm);
 }
 
 
 /* Personal note */
 
 .personal-note {
-    padding: 11px 12px;
+    padding: 11px var(--space-3);
 
     background: var(--surface-secondary);
 
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
 
-    font-size: 11px;
+    font-size: var(--fs-sm);
     line-height: 1.6;
 
     color: var(--text-secondary);
@@ -1818,7 +1773,7 @@ button.summary-card {
     border-top: 1px solid var(--border);
     padding-top: 17px;
 
-    margin-bottom: 20px;
+    margin-bottom: var(--space-5);
 }
 
 
@@ -1853,7 +1808,7 @@ button.summary-card {
 .comment-item {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: var(--space-2-5);
 }
 
 
@@ -1871,7 +1826,7 @@ button.summary-card {
 
     border-radius: 50%;
 
-    font-size: 10px;
+    font-size: var(--fs-sm);
     font-weight: 700;
 }
 
@@ -1887,19 +1842,19 @@ button.summary-card {
     justify-content: space-between;
     align-items: center;
 
-    gap: 10px;
+    gap: var(--space-2-5);
 
     margin-bottom: 5px;
 }
 
 
 .comment-heading strong {
-    font-size: 11px;
+    font-size: var(--fs-sm);
 }
 
 
 .comment-heading time {
-    font-size: 9px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
 }
 
@@ -1914,14 +1869,14 @@ button.summary-card {
 .comment-action-button {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 5px;
+    gap: var(--space-1);
+    padding: var(--space-1) 5px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-tight);
     background: transparent;
     color: var(--text-muted);
     font: inherit;
-    font-size: 9px;
+    font-size: var(--fs-sm);
     cursor: pointer;
 }
 
@@ -1948,15 +1903,15 @@ button.summary-card {
     height: 24px;
     padding: 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-tight);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
 }
 
 .comment-delete-button:hover {
-    background: #ffecef;
-    color: #c93345;
+    background: var(--danger-bg);
+    color: var(--danger);
 }
 
 .comment-delete-button svg {
@@ -1967,16 +1922,16 @@ button.summary-card {
 
 .comment-main p {
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: var(--fs-sm);
     line-height: 1.6;
 }
 
 .comment-replies {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin-top: 12px;
-    padding-left: 12px;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    padding-left: var(--space-3);
     border-left: 2px solid var(--border);
 }
 
@@ -1990,10 +1945,10 @@ button.summary-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-top: 12px;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: var(--fs-sm);
 }
 
 .comment-reply-target[hidden] {
@@ -2037,7 +1992,7 @@ button.summary-card {
 
     min-height: 44px;
 
-    padding: 10px 11px;
+    padding: var(--space-2-5) 11px;
 
     border: none;
     outline: none;
@@ -2046,7 +2001,7 @@ button.summary-card {
     color: var(--text-primary);
     background: transparent;
 
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-family: inherit;
 }
 
@@ -2084,7 +2039,7 @@ button.summary-card {
 .comment-composer {
     display: flex;
     flex-direction: column-reverse;
-    gap: 6px;
+    gap: var(--space-1-5);
 }
 
 .comment-mention-suggestions {
@@ -2094,9 +2049,9 @@ button.summary-card {
     box-sizing: border-box;
     max-height: 160px;
     overflow-y: auto;
-    padding: 4px;
+    padding: var(--space-1);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
     background: var(--white);
     box-shadow: 0 8px 20px rgb(34 42 70 / 12%);
 }
@@ -2110,15 +2065,15 @@ button.summary-card {
 }
 
 .comment-mention-group + .comment-mention-group {
-    margin-top: 4px;
-    padding-top: 4px;
+    margin-top: var(--space-1);
+    padding-top: var(--space-1);
     border-top: 1px solid var(--border);
 }
 
 .comment-mention-group-label {
-    padding: 4px 9px;
+    padding: var(--space-1) 9px;
     color: var(--text-muted);
-    font-size: 9px;
+    font-size: var(--fs-sm);
     font-weight: 650;
     text-transform: uppercase;
 }
@@ -2127,25 +2082,25 @@ button.summary-card {
     display: grid;
     gap: 2px;
     width: 100%;
-    padding: 8px 9px;
+    padding: var(--space-2) 9px;
     border: 0;
     border-radius: 5px;
     background: transparent;
     color: var(--text-primary);
     text-align: left;
     font: inherit;
-    font-size: 10px;
+    font-size: var(--fs-sm);
     cursor: pointer;
 }
 
 .comment-mention-suggestion strong {
-    font-size: 10px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
 .comment-mention-suggestion small {
     color: var(--text-muted);
-    font-size: 9px;
+    font-size: var(--fs-sm);
 }
 
 .comment-mention-suggestion:hover,
@@ -2156,21 +2111,21 @@ button.summary-card {
 }
 
 .comment-status {
-    margin-bottom: 10px;
+    margin-bottom: var(--space-2-5);
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: var(--fs-sm);
     line-height: 1.5;
 }
 
 .comment-permission-note {
-    margin: 0 0 10px;
+    margin: 0 0 var(--space-2-5);
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: var(--fs-sm);
     line-height: 1.5;
 }
 
 .comment-status.is-error {
-    color: var(--danger, #c2413b);
+    color: var(--danger, var(--palette-color-c2413b));
 }
 
 .comment-item.is-deleted .comment-avatar {
@@ -2180,7 +2135,7 @@ button.summary-card {
 .drawer-footer .btn svg {
     width: 15px;
     height: 15px;
-    margin-right: 6px;
+    margin-right: var(--space-1-5);
     flex-shrink: 0;
 }
 
@@ -2196,9 +2151,9 @@ button.summary-card {
 
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-2-5);
 
-    padding: 13px 20px;
+    padding: 13px var(--space-5);
 
     background: white;
     border-top: 1px solid var(--border);
@@ -2220,7 +2175,7 @@ button.summary-card {
 
     border-radius: 9px;
 
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 
     transition: var(--transition);
@@ -2282,7 +2237,7 @@ button.summary-card {
     background: var(--surface);
 
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--radius-card);
 
     box-shadow: var(--shadow-md);
 
@@ -2330,7 +2285,7 @@ button.summary-card {
 
 .modal-header p {
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: var(--fs-sm);
     line-height: 1.5;
 }
 
@@ -2344,7 +2299,7 @@ button.summary-card {
     align-items: center;
     gap: 11px;
 
-    padding: 10px 12px;
+    padding: var(--space-2-5) var(--space-3);
 
     margin-bottom: 18px;
 
@@ -2375,13 +2330,13 @@ button.summary-card {
 
 
 .assigned-task-info small {
-    font-size: 10px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
 }
 
 
 .assigned-task-info strong {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--text-primary);
 
     overflow: hidden;
@@ -2391,7 +2346,7 @@ button.summary-card {
 
 
 #progressTaskGroup {
-    font-size: 10px;
+    font-size: var(--fs-sm);
     color: var(--text-secondary);
 }
 
@@ -2420,7 +2375,7 @@ button.summary-card {
 
 
 .form-group > label {
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--text-primary);
 }
@@ -2438,14 +2393,14 @@ button.summary-card {
     width: 100%;
 
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
 
     outline: none;
 
     color: var(--text-primary);
     background: white;
 
-    font-size: 12px;
+    font-size: var(--fs-sm);
 
     transition: var(--transition);
 }
@@ -2461,7 +2416,7 @@ button.summary-card {
 
 .form-group select {
     height: 39px;
-    padding: 0 10px;
+    padding: 0 var(--space-2-5);
 }
 
 
@@ -2489,7 +2444,7 @@ button.summary-card {
 
 .input-with-suffix input {
     height: 38px;
-    padding: 0 32px 0 10px;
+    padding: 0 var(--space-8) 0 var(--space-2-5);
 }
 
 
@@ -2502,7 +2457,7 @@ button.summary-card {
     transform: translateY(-50%);
 
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: var(--fs-sm);
 }
 
 
@@ -2527,13 +2482,13 @@ button.summary-card {
     margin-top: -4px;
 
     color: var(--text-muted);
-    font-size: 9px;
+    font-size: var(--fs-sm);
 }
 
 
 .form-group > small {
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: var(--fs-sm);
     line-height: 1.5;
 }
 
@@ -2550,7 +2505,7 @@ button.summary-card {
     flex-direction: column;
     gap: 5px;
 
-    padding: 12px;
+    padding: var(--space-3);
 
     background: var(--surface-secondary);
 
@@ -2580,20 +2535,20 @@ button.summary-card {
 
 
 .file-upload-area span {
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 500;
 }
 
 
 .file-upload-area small {
-    font-size: 9px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
 }
 
 
 .selected-file-list {
     color: var(--text-secondary);
-    font-size: 10px;
+    font-size: var(--fs-sm);
     line-height: 1.6;
     overflow-wrap: anywhere;
 }
@@ -2635,7 +2590,7 @@ button.summary-card {
     text-align: center;
 
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: var(--fs-sm);
 }
 
 
@@ -2650,7 +2605,7 @@ button.summary-card {
 
     border-radius: 50%;
 
-    margin-right: 10px;
+    margin-right: var(--space-2-5);
 
     animation: spin 0.8s linear infinite;
 }
@@ -2670,7 +2625,7 @@ button.summary-card {
 @media (max-width: 1200px) {
 
     .main-content {
-        padding: 22px 24px;
+        padding: 22px var(--space-6);
     }
 
     .summary-grid {
@@ -2683,7 +2638,7 @@ button.summary-card {
 @media (max-width: 850px) {
 
     .main-content {
-        padding: 20px 17px;
+        padding: var(--space-5) 17px;
     }
 
     .page-header {
@@ -2734,7 +2689,7 @@ button.summary-card {
     .main-content {
         margin-left: var(--sidebar-width);
         width: calc(100% - var(--sidebar-width));
-        padding: 20px 14px;
+        padding: var(--space-5) 14px;
     }
 
     .page-heading h1 {
@@ -2742,7 +2697,7 @@ button.summary-card {
     }
 
     .page-heading p {
-        font-size: 12px;
+        font-size: var(--fs-sm);
     }
 
     .summary-grid {
@@ -2752,7 +2707,7 @@ button.summary-card {
 
     .summary-card {
         min-height: 90px;
-        padding: 12px;
+        padding: var(--space-3);
     }
 
     .summary-card > strong {
@@ -2760,11 +2715,11 @@ button.summary-card {
     }
 
     .group-filter-list {
-        gap: 6px;
+        gap: var(--space-1-5);
     }
 
     .group-filter {
-        padding: 0 10px;
+        padding: 0 var(--space-2-5);
     }
 
     .status-filter-list {
@@ -2772,8 +2727,8 @@ button.summary-card {
     }
 
     .status-tab {
-        padding: 0 8px;
-        font-size: 10px;
+        padding: 0 var(--space-2);
+        font-size: var(--fs-sm);
     }
 
     .detail-drawer {
@@ -2781,7 +2736,7 @@ button.summary-card {
     }
 
     .drawer-footer {
-        padding: 12px;
+        padding: var(--space-3);
     }
 
     .drawer-content {
@@ -2810,7 +2765,7 @@ button.summary-card {
     }
 
     .filter-toggle-btn {
-        padding: 0 10px;
+        padding: 0 var(--space-2-5);
     }
 
 }
@@ -2827,4 +2782,34 @@ button.summary-card {
         min-height: 48px;
     }
 
+}
+
+@media (max-width: 767px) {
+    .task-table-section {
+        overflow: visible;
+        border: 0;
+        background: transparent;
+    }
+
+    .table-wrapper {
+        overflow: visible;
+    }
+
+    .task-table tbody tr.task-row-overdue {
+        border-left: 3px solid var(--danger);
+    }
+
+    .task-table tbody td.col-actions {
+        width: 100%;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .task-table td[data-mobile-empty] {
+        display: none;
+    }
+
+    .task-row-overdue td:first-child {
+        box-shadow: none;
+    }
 }

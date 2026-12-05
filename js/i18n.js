@@ -817,11 +817,18 @@
         "Vòng phụ thuộc: ": "Dependency cycle: "
     };
 
+    const keyedTranslations = {
+        "tasks.filters.button": { vi: "Bộ lọc", en: "Filters" },
+        "tasks.filters.responsibleGroup": { vi: "Nhóm phụ trách", en: "Responsible group" },
+        "tasks.filters.allGroups": { vi: "Tất cả nhóm", en: "All groups" }
+    };
+
     const textSources = new WeakMap();
     const attributeSources = new WeakMap();
     const textRenderedValues = new WeakMap();
     const attributeRenderedValues = new WeakMap();
     let language = localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "vi";
+    let mutationObserver = null;
 
     function normalize(value) {
         return value.replace(/\s+/g, " ").trim();
@@ -981,7 +988,37 @@
         return value;
     }
 
+    function translateKey(key, fallback = key) {
+        const entry = keyedTranslations[key];
+        return entry?.[language] || entry?.vi || fallback;
+    }
+
+    function translateKeyedElement(element) {
+        const key = element.getAttribute("data-i18n");
+        if (!key || !keyedTranslations[key]) return;
+
+        const translated = translateKey(key);
+        const attribute = element.getAttribute("data-i18n-attr");
+        if (attribute) {
+            if (["placeholder", "title", "aria-label", "alt"].includes(attribute) &&
+                element.getAttribute(attribute) !== translated) {
+                element.setAttribute(attribute, translated);
+            }
+            return;
+        }
+        if (element.textContent !== translated) {
+            element.textContent = translated;
+        }
+    }
+
+    function translateKeyedTree(root) {
+        if (!(root instanceof Element)) return;
+        if (root.matches("[data-i18n]")) translateKeyedElement(root);
+        root.querySelectorAll("[data-i18n]").forEach(translateKeyedElement);
+    }
+
     function translateTextNode(node) {
+        if (node.parentElement?.closest("[data-i18n]")) return;
         const currentValue = node.nodeValue;
         if (!textSources.has(node) || textRenderedValues.get(node) !== currentValue) {
             textSources.set(node, currentValue);
@@ -1030,27 +1067,81 @@
         });
     }
 
-    function translateTree(root) {
+    function translateTree(root, includeLegacy = true) {
         if (!(root instanceof Element) || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(root.tagName)) return;
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        let node;
-        while ((node = walker.nextNode())) {
-            if (!/^(SCRIPT|STYLE|NOSCRIPT)$/.test(node.parentElement?.tagName || "")) {
-                translateTextNode(node);
+        if (includeLegacy) {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            let node;
+            while ((node = walker.nextNode())) {
+                if (!/^(SCRIPT|STYLE|NOSCRIPT)$/.test(node.parentElement?.tagName || "")) {
+                    translateTextNode(node);
+                }
             }
+
+            translateElementAttributes(root);
+            root.querySelectorAll("*").forEach(translateElementAttributes);
+        }
+        translateKeyedTree(root);
+    }
+
+    function updateMutationObserver() {
+        if (!document.documentElement) return;
+        if (language !== "en") {
+            mutationObserver?.disconnect();
+            return;
         }
 
-        translateElementAttributes(root);
-        root.querySelectorAll("*").forEach(translateElementAttributes);
+        if (!mutationObserver) {
+            mutationObserver = new MutationObserver(records => {
+                records.forEach(record => {
+                    if (record.type === "characterData") {
+                        const keyedElement = record.target.parentElement?.closest("[data-i18n]");
+                        if (keyedElement) translateKeyedElement(keyedElement);
+                        else translateTextNode(record.target);
+                        return;
+                    }
+                    if (record.type === "attributes") {
+                        if (record.target.hasAttribute("data-i18n")) {
+                            translateKeyedElement(record.target);
+                        }
+                        translateElementAttributes(record.target);
+                        return;
+                    }
+                    record.addedNodes.forEach(node => {
+                        if (node.nodeType === Node.TEXT_NODE) {
+                            const keyedElement = node.parentElement?.closest("[data-i18n]");
+                            if (keyedElement) translateKeyedElement(keyedElement);
+                            else translateTextNode(node);
+                        } else if (node.nodeType === Node.ELEMENT_NODE) {
+                            translateTree(node);
+                        }
+                    });
+                });
+            });
+        }
+
+        mutationObserver.observe(document.documentElement, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: [
+                "placeholder", "title", "aria-label", "alt", "data-prompt",
+                "data-i18n", "data-i18n-attr"
+            ]
+        });
     }
 
     function applyLanguage(nextLanguage) {
+        const previousLanguage = language;
         language = nextLanguage === "en" ? "en" : "vi";
         localStorage.setItem(STORAGE_KEY, language);
         document.documentElement.lang = language;
 
-        if (document.head) translateTree(document.head);
-        if (document.body) translateTree(document.body);
+        const includeLegacy = language === "en" || previousLanguage === "en";
+        if (document.head) translateTree(document.head, includeLegacy);
+        if (document.body) translateTree(document.body, includeLegacy);
+        updateMutationObserver();
 
         const select = document.getElementById("settingsLanguage");
         if (select) select.value = language;
@@ -1067,7 +1158,9 @@
             return language === "en" ? "en-US" : "vi-VN";
         },
         setLanguage: applyLanguage,
-        translate
+        translate,
+        t: translateKey,
+        translateTree
     };
 
     function bindLanguageSelect() {
@@ -1083,33 +1176,6 @@
         bindLanguageSelect();
         applyLanguage(language);
     });
-
-    const observer = new MutationObserver(records => {
-        records.forEach(record => {
-            if (record.type === "characterData") {
-                translateTextNode(record.target);
-                return;
-            }
-            if (record.type === "attributes") {
-                translateElementAttributes(record.target);
-                return;
-            }
-            record.addedNodes.forEach(node => {
-                if (node.nodeType === Node.TEXT_NODE) translateTextNode(node);
-                else if (node.nodeType === Node.ELEMENT_NODE) translateTree(node);
-            });
-        });
-    });
-
-    if (document.documentElement) {
-        observer.observe(document.documentElement, {
-            childList: true,
-            characterData: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ["placeholder", "title", "aria-label", "alt", "data-prompt"]
-        });
-    }
 
     window.addEventListener("storage", event => {
         if (event.key === STORAGE_KEY) applyLanguage(event.newValue);

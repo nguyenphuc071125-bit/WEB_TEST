@@ -1,26 +1,11 @@
-:root {
-    --setting-primary: #d95c93;
-    --setting-primary-dark: #b8427a;
-    --setting-primary-light: #ffeaf3;
-    --setting-background: #fff8fb;
-    --setting-surface: #fff;
-    --setting-text: #4a3550;
-    --setting-muted: #8e7a98;
-    --setting-border: #f5dce8;
-    --setting-success: #2f9b74;
-    --setting-danger: #b02a3c;
-    --setting-danger-bg: #ffeff2;
-    --setting-switch-off: #efc9dc;
-}
-
 * {
     box-sizing: border-box;
 }
 
 body {
     margin: 0;
-    background: var(--setting-background);
-    color: var(--setting-text);
+    background: var(--background);
+    color: var(--text-primary);
     font-family: "Be Vietnam Pro", sans-serif;
     font-size: 14px;
     line-height: 1.5;
@@ -50,16 +35,16 @@ button {
     min-width: 0;
     min-height: 100vh;
     margin-left: var(--sidebar-width, 265px);
-    padding: 27px clamp(20px, 3vw, 42px) 42px;
+    padding: 27px clamp(var(--space-5), 3vw, 42px) 42px;
 }
 
 .page-header {
-    margin: 0 0 24px;
+    margin: 0 0 var(--space-6);
 }
 
 .page-heading h1 {
     margin: 0 0 7px;
-    color: var(--setting-text);
+    color: var(--text-primary);
     font-size: 23px;
     font-weight: 700;
     letter-spacing: -0.5px;
@@ -68,15 +53,15 @@ button {
 
 .page-heading p {
     margin: 0;
-    color: var(--setting-muted);
-    font-size: 12px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
     line-height: 1.6;
 }
 
 .settings-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-4);
     max-width: 960px;
 }
 
@@ -93,8 +78,8 @@ button {
 .settings-card {
     min-width: 0;
     padding: 23px 25px;
-    background: var(--setting-surface);
-    border: 1px solid var(--setting-border);
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(140, 70, 110, 0.04);
 }
@@ -107,7 +92,7 @@ button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-4);
     padding: 18px 22px;
     cursor: pointer;
     list-style: none;
@@ -143,15 +128,15 @@ button {
 }
 
 .settings-card-title {
-    color: var(--setting-text);
-    font-size: 15px;
+    color: var(--text-primary);
+    font-size: var(--fs-md);
     font-weight: 650;
     line-height: 1.5;
 }
 
 .settings-card-description {
-    color: var(--setting-muted);
-    font-size: 12px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
     line-height: 1.6;
 }
 
@@ -161,10 +146,10 @@ button {
     height: 32px;
     flex: 0 0 32px;
     place-items: center;
-    color: var(--setting-primary-dark);
-    background: var(--setting-primary-light);
-    border: 1px solid var(--setting-border);
-    border-radius: 8px;
+    color: var(--primary-dark);
+    background: var(--primary-light);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-soft);
 }
 
 .settings-collapse-icon svg {
@@ -196,7 +181,7 @@ button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-4);
 }
 
 .language-settings-card .settings-card-static-heading {
@@ -215,21 +200,21 @@ button {
     flex: 0 0 auto;
     align-items: center;
     padding: 2px;
-    background: #efc9dc;
+    background: var(--border-dark);
     border: 0;
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
     transition: background 0.16s ease;
 }
 
 .theme-setting-button[aria-pressed="true"] {
-    background: var(--setting-primary);
+    background: var(--primary);
 }
 
 .theme-switch-thumb {
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--palette-color-fff);
     box-shadow: 0 1px 3px rgba(140, 70, 110, 0.2);
     transition: transform 0.16s ease;
 }
@@ -249,9 +234,9 @@ button {
     height: 40px;
     flex: 0 0 40px;
     place-items: center;
-    border-radius: 10px;
-    background: var(--setting-primary-light);
-    color: var(--setting-primary);
+    border-radius: var(--radius-md);
+    background: var(--primary-light);
+    color: var(--primary);
 }
 
 .settings-icon svg {
@@ -263,32 +248,32 @@ button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-4);
 }
 
 .language-setting-row label {
-    color: var(--setting-text);
-    font-size: 12px;
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
 .language-setting-row select {
     width: min(220px, 55%);
     min-height: 38px;
-    padding: 8px 10px;
-    color: var(--setting-text);
-    background: var(--setting-surface);
-    border: 1px solid var(--setting-border);
-    border-radius: 7px;
-    font-size: 12px;
+    padding: var(--space-2) var(--space-2-5);
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
     transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .language-setting-note {
     display: block;
     margin-top: 9px;
-    color: var(--setting-muted);
-    font-size: 10px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .settings-form {
@@ -299,19 +284,19 @@ button {
 
 .settings-form label {
     margin-top: 5px;
-    color: var(--setting-text);
-    font-size: 13px;
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
 .settings-form input {
     width: 100%;
     min-height: 42px;
-    padding: 10px 12px;
-    color: var(--setting-text);
-    background: var(--setting-surface);
-    border: 1px solid var(--setting-border);
-    border-radius: 8px;
+    padding: var(--space-2-5) var(--space-3);
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-soft);
     outline: none;
     transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -329,48 +314,48 @@ button {
     top: 50%;
     right: 10px;
     min-height: 30px;
-    padding: 0 4px;
+    padding: 0 var(--space-1);
     transform: translateY(-50%);
-    color: var(--setting-primary-dark);
+    color: var(--primary-dark);
     background: transparent;
     border: 0;
     border-radius: 4px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
 .password-toggle:hover {
-    color: var(--setting-primary);
+    color: var(--primary);
 }
 
 .password-toggle:focus-visible {
-    outline: 2px solid var(--setting-primary);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
 
 .settings-form input::placeholder {
-    color: #bea3b6;
+    color: var(--palette-color-bea3b6);
 }
 
 .settings-form input:focus,
 .reminder-field select:focus,
 .reminder-field input:focus,
 .language-setting-row select:focus {
-    border-color: var(--setting-primary);
+    border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(217, 92, 147, 0.12);
     outline: none;
 }
 
 .settings-form input[readonly] {
-    color: var(--setting-muted);
-    background: var(--setting-background);
+    color: var(--text-secondary);
+    background: var(--background);
     cursor: default;
 }
 
 .settings-form > small {
     margin-top: -4px;
-    color: var(--setting-muted);
-    font-size: 11px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .form-actions {
@@ -378,24 +363,24 @@ button {
     align-items: center;
     justify-content: flex-end;
     gap: 14px;
-    margin-top: 10px;
+    margin-top: var(--space-2-5);
 }
 
 .form-message {
     min-height: 20px;
     margin: 0 auto 0 0;
-    color: var(--setting-muted);
-    font-size: 12px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .form-message.is-error,
 .notification-save-status.is-error {
-    color: var(--setting-danger);
+    color: var(--danger);
 }
 
 .form-message.is-success,
 .notification-save-status.is-success {
-    color: var(--setting-success);
+    color: var(--success);
 }
 
 .button,
@@ -405,11 +390,11 @@ button {
     min-height: 39px;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--space-2);
     padding: 0 15px;
     border: 1px solid transparent;
-    border-radius: 8px;
-    font-size: 12px;
+    border-radius: var(--radius-soft);
+    font-size: var(--fs-sm);
     font-weight: 600;
     transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
@@ -423,35 +408,35 @@ button {
 
 .button-primary,
 .settings-button-primary {
-    color: #fff;
-    background: var(--setting-primary);
+    color: var(--palette-color-fff);
+    background: var(--primary);
 }
 
 .button-primary:hover:not(:disabled),
 .settings-button-primary:hover:not(:disabled) {
-    background: var(--setting-primary-dark);
+    background: var(--primary-dark);
 }
 
 .button-danger {
-    color: var(--setting-danger);
-    background: var(--setting-surface);
-    border-color: var(--setting-danger-bg);
+    color: var(--danger);
+    background: var(--surface);
+    border-color: var(--danger-bg);
 }
 
 .button-danger:hover:not(:disabled) {
-    background: var(--setting-danger-bg);
-    border-color: var(--setting-danger);
+    background: var(--danger-bg);
+    border-color: var(--danger);
 }
 
 .settings-button-secondary {
-    color: var(--setting-text);
-    background: var(--setting-surface);
-    border-color: var(--setting-border);
+    color: var(--text-primary);
+    background: var(--surface);
+    border-color: var(--border);
 }
 
 .settings-button-secondary:hover:not(:disabled) {
-    background: var(--setting-background);
-    border-color: var(--setting-border);
+    background: var(--background);
+    border-color: var(--border);
 }
 
 .button svg {
@@ -462,29 +447,29 @@ button {
 .notification-card-actions {
     display: flex;
     justify-content: flex-end;
-    margin: -5px 0 10px;
+    margin: -5px 0 var(--space-2-5);
 }
 
 .settings-icon-button {
     display: grid;
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
     place-items: center;
     padding: 0;
-    color: var(--setting-muted);
-    background: var(--setting-surface);
-    border: 1px solid var(--setting-border);
-    border-radius: 8px;
+    color: var(--text-secondary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-soft);
     font-size: 21px;
     line-height: 1;
     transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 }
 
 .settings-icon-button:hover {
-    color: var(--setting-primary-dark);
-    background: var(--setting-primary-light);
-    border-color: #fdd9e8;
+    color: var(--primary-dark);
+    background: var(--primary-light);
+    border-color: var(--palette-color-fdd9e8);
 }
 
 .settings-session-card .settings-card-content {
@@ -495,9 +480,9 @@ button {
     display: flex;
     align-items: center;
     gap: 11px;
-    padding: 12px 14px;
-    background: var(--setting-background);
-    border: 1px solid var(--setting-border);
+    padding: var(--space-3) 14px;
+    background: var(--background);
+    border: 1px solid var(--border);
     border-radius: 9px;
 }
 
@@ -508,9 +493,9 @@ button {
     flex: 0 0 36px;
     place-items: center;
     border-radius: 50%;
-    color: var(--setting-primary-dark);
-    background: var(--setting-primary-light);
-    font-size: 13px;
+    color: var(--primary-dark);
+    background: var(--primary-light);
+    font-size: var(--fs-sm);
     font-weight: 700;
 }
 
@@ -523,33 +508,33 @@ button {
 
 .notification-account strong {
     overflow: hidden;
-    color: var(--setting-text);
-    font-size: 12px;
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .notification-account small {
-    color: var(--setting-muted);
-    font-size: 11px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .notification-group {
-    margin-top: 16px;
+    margin-top: var(--space-4);
 }
 
 .notification-group + .notification-group {
     margin-top: 17px;
-    padding-top: 16px;
-    border-top: 1px solid var(--setting-border);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
 }
 
 .notification-group-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
     cursor: pointer;
     list-style: none;
     user-select: none;
@@ -564,14 +549,14 @@ button {
 }
 
 .notification-group-heading:focus-visible {
-    border-radius: 6px;
+    border-radius: var(--radius-tight);
     outline: 3px solid rgba(217, 92, 147, 0.2);
     outline-offset: 3px;
 }
 
 .notification-section-title {
-    color: var(--setting-text);
-    font-size: 13px;
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
     font-weight: 650;
 }
 
@@ -581,10 +566,10 @@ button {
     height: 30px;
     flex: 0 0 30px;
     place-items: center;
-    color: var(--setting-primary-dark);
-    background: var(--setting-primary-light);
-    border: 1px solid var(--setting-border);
-    border-radius: 8px;
+    color: var(--primary-dark);
+    background: var(--primary-light);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-soft);
 }
 
 .notification-group-chevron svg {
@@ -605,9 +590,9 @@ button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-4);
     padding: 14px 0;
-    border-bottom: 1px solid var(--setting-border);
+    border-bottom: 1px solid var(--border);
 }
 
 .notification-option > span {
@@ -618,14 +603,14 @@ button {
 }
 
 .notification-option strong {
-    color: var(--setting-text);
-    font-size: 12px;
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
 .notification-option small {
-    color: var(--setting-muted);
-    font-size: 11px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
     line-height: 1.55;
 }
 
@@ -634,7 +619,7 @@ button {
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     cursor: pointer;
 }
 
@@ -652,8 +637,8 @@ button {
     width: 38px;
     height: 22px;
     flex: 0 0 38px;
-    border-radius: 20px;
-    background: var(--setting-switch-off);
+    border-radius: var(--radius-xl);
+    background: var(--border-dark);
     transition: background 0.18s ease;
 }
 
@@ -664,14 +649,14 @@ button {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--palette-color-fff);
     box-shadow: 0 1px 3px rgba(140, 70, 110, 0.2);
     content: "";
     transition: transform 0.18s ease;
 }
 
 .setting-switch input:checked + .setting-switch-track {
-    background: var(--setting-primary);
+    background: var(--primary);
 }
 
 .setting-switch input:checked + .setting-switch-track::before {
@@ -684,8 +669,8 @@ button {
 }
 
 .setting-switch-state {
-    color: var(--setting-primary-dark);
-    font-size: 10px;
+    color: var(--primary-dark);
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
@@ -696,11 +681,11 @@ button {
 .reminder-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--space-3);
     margin: 0 0 2px;
     padding: 14px;
-    background: var(--setting-background);
-    border: 1px solid var(--setting-border);
+    background: var(--background);
+    border: 1px solid var(--border);
     border-top: 0;
     border-radius: 0 0 9px 9px;
 }
@@ -709,9 +694,9 @@ button {
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 6px;
-    color: var(--setting-text);
-    font-size: 11px;
+    gap: var(--space-1-5);
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
@@ -719,27 +704,27 @@ button {
 .reminder-field input {
     width: 100%;
     min-height: 38px;
-    padding: 8px 10px;
-    color: var(--setting-text);
-    background: var(--setting-surface);
-    border: 1px solid var(--setting-border);
-    border-radius: 7px;
-    font-size: 12px;
+    padding: var(--space-2) var(--space-2-5);
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
     transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .reminder-options > small {
     grid-column: 1 / -1;
     margin-top: -6px;
-    color: var(--setting-muted);
-    font-size: 10px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .reminder-options > p {
     grid-column: 1 / -1;
     margin: -5px 0 0;
-    color: var(--setting-muted);
-    font-size: 11px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .notification-option-last {
@@ -747,31 +732,31 @@ button {
 }
 
 .notification-footnote {
-    margin: 12px 0 0;
-    color: var(--setting-muted);
-    font-size: 10px;
+    margin: var(--space-3) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .notification-save-status {
     min-height: 19px;
     margin: 9px 0 0;
-    color: var(--setting-muted);
-    font-size: 12px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .notification-actions {
     display: flex;
     justify-content: flex-end;
     gap: 9px;
-    padding-top: 12px;
-    border-top: 1px solid var(--setting-border);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
 }
 
 @media (max-width: 768px) {
     .main-content {
         width: calc(100% - var(--sidebar-width, 72px));
         margin-left: var(--sidebar-width, 72px);
-        padding: 23px 16px 32px;
+        padding: 23px var(--space-4) var(--space-8);
     }
 
     .settings-layout {
@@ -795,8 +780,8 @@ button {
 
 @media (max-width: 480px) {
     .main-content {
-        padding-right: 12px;
-        padding-left: 12px;
+        padding-right: var(--space-3);
+        padding-left: var(--space-3);
     }
 
     .settings-card-collapsible > .settings-card-content {
@@ -804,7 +789,7 @@ button {
     }
 
     .settings-card-toggle {
-        padding: 16px 14px;
+        padding: var(--space-4) 14px;
     }
 
     .reminder-options {
@@ -824,13 +809,13 @@ button {
     .notification-actions .settings-button-primary,
     .notification-actions .settings-button-secondary {
         width: 100%;
-        padding: 0 10px;
+        padding: 0 var(--space-2-5);
     }
 
     .form-actions {
         align-items: stretch;
         flex-direction: column;
-        gap: 8px;
+        gap: var(--space-2);
     }
 
     .form-actions .button {

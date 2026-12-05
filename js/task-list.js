@@ -15,7 +15,7 @@
     search: $("#taskSearch"), toggleFilters: $("#toggleTaskFilters"),
     advancedFilters: $("#advancedTaskFilters"), groupFilter: $("#groupFilter"),
     resetFilters: $("#resetTaskFilters"),
-    sort: $("#taskSort"), groupTabs: [...document.querySelectorAll(".group-filter")],
+    sort: $("#taskSort"), groupTabs: $("#groupFilterTabs"),
     statusTabs: [...document.querySelectorAll(".status-tab")],
     total: $("#totalTasksCount"), notStarted: $("#notStartedCount"),
     inProgress: $("#inProgressCount"), completed: $("#completedCount"),
@@ -73,6 +73,22 @@
   }
 
   function text(node, value) { if (node) node.textContent = value ?? "—"; }
+
+  function syncResponsiveTableLabels(tbody) {
+    const table = tbody?.closest("table");
+    if (!table) return;
+
+    const labels = [...table.querySelectorAll("thead th")].map(cell =>
+      cell.textContent.trim() || cell.getAttribute("aria-label") || ""
+    );
+    [...tbody.rows].forEach(row => [...row.cells].forEach((cell, index) => {
+      if (cell.colSpan > 1) return;
+      cell.dataset.label = labels[index] || "";
+      if (cell.classList.contains("col-actions") && !cell.querySelector("button")) {
+        cell.dataset.mobileEmpty = "true";
+      }
+    }));
+  }
 
   function dateTime(date, time) {
     if (!date) return "—";
@@ -197,6 +213,60 @@
       photography: "photo"
     };
     return groups[normalized] || normalized;
+  }
+
+  function groupFilterButtons() {
+    return dom.groupTabs ? [...dom.groupTabs.querySelectorAll(".group-filter")] : [];
+  }
+
+  function renderGroupFilterTabs() {
+    if (!dom.groupTabs) return;
+
+    const groups = new Map();
+    const addGroup = value => {
+      const label = formatFunctionGroup(value);
+      const normalized = normalizeFunctionGroup(label);
+      if (label && normalized && !groups.has(normalized)) {
+        groups.set(normalized, label);
+      }
+    };
+
+    state.workspaceDepartments.forEach(department => addGroup(department.name));
+    state.tasks.forEach(task => task.assignments.forEach(assignment => addGroup(assignment.role)));
+
+    if (state.group && !groups.has(normalizeFunctionGroup(state.group))) {
+      state.group = "";
+    }
+
+    const createButton = (label, group, translationKey = "") => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "group-filter";
+      button.dataset.group = group;
+
+      const text = document.createElement("span");
+      if (translationKey) text.dataset.i18n = translationKey;
+      text.textContent = translationKey
+        ? window.AppI18n?.t(translationKey, label) || label
+        : label;
+      button.appendChild(text);
+      return button;
+    };
+
+    const buttons = [
+      createButton("Tất cả nhóm", "", "tasks.filters.allGroups"),
+      ...[...groups.values()]
+        .sort((a, b) => a.localeCompare(b, window.AppI18n?.locale || "vi-VN"))
+        .map(group => createButton(group, group))
+    ];
+    const selectedGroup = normalizeFunctionGroup(state.group);
+    buttons.forEach(button => {
+      button.classList.toggle(
+        "active",
+        normalizeFunctionGroup(button.dataset.group) === selectedGroup
+      );
+    });
+    dom.groupTabs.replaceChildren(...buttons);
   }
 
   function formatFunctionGroup(value) {
@@ -437,7 +507,7 @@
       );
     } catch (error) {
       console.error("[task-list] Không thể gửi nhắc task:", error);
-      setDeadlineFeedback(`Không thể gửi nhắc task: ${error.message || "Lỗi không xác định."}`, true);
+      setDeadlineFeedback("Không thể gửi lời nhắc. Vui lòng thử lại.", true);
     } finally {
       if (dom.remindSelectedTeamTasks) {
         dom.remindSelectedTeamTasks.disabled = state.selectedDeadlineTaskIds.size === 0;
@@ -445,8 +515,13 @@
     }
   }
 
-  function statusHTML(status, label = STATUS[status] || STATUS.not_started) {
-    return `<span class="status-chip status-${status}">${label}</span>`;
+  function statusHTML(status, label) {
+    const isKnownStatus = Object.prototype.hasOwnProperty.call(STATUS, status);
+    const safeStatus = isKnownStatus
+      ? status
+      : "not_started";
+    const safeLabel = label ?? (isKnownStatus ? STATUS[status] : STATUS.not_started);
+    return `<span class="status-chip status-${safeStatus}">${esc(safeLabel)}</span>`;
   }
 
   function safeProductUrl(value) {
@@ -576,6 +651,7 @@
       assignments: byTask.get(task.task_id) || [],
       attachments: attachmentsByTask.get(task.task_id) || []
     }));
+    renderGroupFilterTabs();
     applyFilters();
 
     const params = new URLSearchParams(window.location.search);
@@ -590,10 +666,10 @@
 
       if (task && shouldScrollToTask) {
         if (!scrollToTaskRow(task.task_id)) {
-          alert("Không tìm thấy công việc trong danh sách đang hiển thị.");
+          toast("Không tìm thấy công việc trong danh sách đang hiển thị.", "error");
         }
       } else if (task) openDetail(task.task_id);
-      else alert("Không tìm thấy công việc hoặc công việc không còn thuộc sự kiện đang hoạt động.");
+      else toast("Không tìm thấy công việc hoặc công việc không còn thuộc sự kiện đang hoạt động.", "error");
     }
   }
 
@@ -605,7 +681,7 @@
       state.group = "";
       state.status = "all";
       state.overdueOnly = false;
-      dom.groupTabs.forEach(button => button.classList.toggle("active", !button.dataset.group));
+      groupFilterButtons().forEach(button => button.classList.toggle("active", !button.dataset.group));
       syncFilterControls();
       applyFilters();
       taskIndex = state.filtered.findIndex(task => String(task.task_id) === String(taskId));
@@ -702,13 +778,13 @@
         const members = [...new Set(task.assignments.map(a => a.member_id).filter(Boolean))];
         const lateBy = overdueDays(task);
         const meta = [task.event_label, task.task_type].filter(Boolean).join(" · ");
-        const actions = state.isTeamLeader ? `
+        const actions = state.isTeamLeader ? `<span class="row-actions">
               <button type="button" class="row-action" data-edit-task="${esc(task.task_id)}" aria-label="Sửa công việc" title="Sửa"><i data-lucide="pencil"></i></button>
-              <button type="button" class="row-action row-action-danger" data-delete-task="${esc(task.task_id)}" aria-label="Xóa công việc" title="Xóa"><i data-lucide="trash-2"></i></button>` : "";
+              <button type="button" class="row-action row-action-danger" data-delete-task="${esc(task.task_id)}" aria-label="Xóa công việc" title="Xóa"><i data-lucide="trash-2"></i></button></span>` : "";
         return `
           <tr class="task-row${lateBy ? " task-row-overdue" : ""}" data-task-id="${esc(task.task_id)}" tabindex="0">
-            <td class="task-name-cell">${esc(task.task_title || task.submission_label || task.task_id)}${meta ? `<small class="task-row-meta">${esc(meta)}</small>` : ""}</td>
-            <td>${roles.length ? roles.map(r => `<span class="group-chip">${esc(r)}</span>`).join(" ") : "—"}</td>
+            <td class="task-name-cell"><span class="task-name-value">${esc(task.task_title || task.submission_label || task.task_id)}${meta ? `<small class="task-row-meta">${esc(meta)}</small>` : ""}</span></td>
+            <td><span class="task-groups">${roles.length ? roles.map(r => `<span class="group-chip">${esc(r)}</span>`).join("") : "—"}</span></td>
             <td>${members.length ? members.map(id => esc(memberLabel(id))).join(", ") : '<span class="muted">Chưa phân công</span>'}</td>
             <td><span class="deadline-cell"><span>${esc(deadline(task))}</span>${lateBy ? `<span class="overdue-badge">Trễ ${lateBy} ngày</span>` : ""}</span></td>
             <td>${task.is_cancelled === true ? '<span class="status-chip status-cancelled">Đã hủy</span>' : statusHTML(taskStatus(task))}</td>
@@ -716,6 +792,8 @@
           </tr>`;
       }).join("");
     }
+
+    syncResponsiveTableLabels(dom.tbody);
 
     const pages = Math.max(1, Math.ceil(state.filtered.length / PAGE_SIZE));
     text(dom.tableInfo, `${state.filtered.length ? start + 1 : 0}–${Math.min(start + PAGE_SIZE, state.filtered.length)} / ${state.filtered.length}`);
@@ -1010,7 +1088,7 @@
     if (requestId !== state.commentRequestId || state.selected !== task) return;
     if (error) {
       console.error("[task-list] Không thể tải bình luận:", error);
-      commentStatus(`Không thể tải bình luận: ${error.message}`, true);
+      commentStatus("Không thể tải bình luận. Vui lòng thử lại.", true);
       return;
     }
 
@@ -1063,7 +1141,7 @@
 
     if (error) {
       console.error("[task-list] Không thể gửi bình luận:", error);
-      commentStatus(`Không thể gửi bình luận: ${error.message}`, true);
+      commentStatus("Không thể gửi bình luận. Vui lòng thử lại.", true);
       submitButton.disabled = false;
       return;
     }
@@ -1112,7 +1190,12 @@
       String(row.comment_id) === String(commentId)
     );
     if (!task || !canDeleteTaskComment(comment, task)) return;
-    if (!window.confirm("Bạn có chắc muốn xóa bình luận này không?")) return;
+    if (!await window.AppFeedback.confirm({
+      title: "Xóa bình luận?",
+      message: "Bình luận này sẽ bị xóa khỏi công việc.",
+      confirmText: "Xóa bình luận",
+      tone: "danger"
+    })) return;
 
     let deleteQuery = state.db.from("task_comments")
       .delete()
@@ -1127,7 +1210,7 @@
 
     if (error) {
       console.error("[task-list] Không thể xóa bình luận:", error);
-      commentStatus(`Không thể xóa bình luận: ${error.message}`, true);
+      commentStatus("Không thể xóa bình luận. Vui lòng thử lại.", true);
       return;
     }
     if (!data?.length) {
@@ -1322,8 +1405,12 @@
     const attachment = (task.attachments || []).find(item =>
       String(item.attachment_id) === String(attachmentId)
     );
-    if (!attachment ||
-        !window.confirm(`Xóa sản phẩm "${attachment.file_name || "Sản phẩm công việc"}"?`)) return;
+    if (!attachment || !await window.AppFeedback.confirm({
+      title: "Xóa sản phẩm công việc?",
+      message: `Sản phẩm "${attachment.file_name || "Sản phẩm công việc"}" sẽ bị xóa khỏi công việc.`,
+      confirmText: "Xóa sản phẩm",
+      tone: "danger"
+    })) return;
 
     button.disabled = true;
     button.textContent = "Đang xóa...";
@@ -1349,7 +1436,7 @@
       }
     } catch (error) {
       console.error("Không thể xóa sản phẩm của công việc:", error);
-      window.alert(`Không thể xóa sản phẩm: ${error.message}`);
+      toast("Không thể xóa sản phẩm. Vui lòng thử lại.", "error");
       button.disabled = false;
       button.textContent = "Xóa";
     }
@@ -1397,7 +1484,7 @@
       await createManualChangeContext();
     } catch (error) {
       console.error("[task-list] Không thể ghi nhận nguồn thay đổi thủ công:", error);
-      alert(`Không thể chuẩn bị lịch sử chỉnh sửa: ${error.message}`);
+      toast("Không thể lưu thay đổi vào lịch sử. Vui lòng thử lại.", "error");
       return;
     }
 
@@ -1407,11 +1494,11 @@
       .select("task_id");
     if (taskError) {
       console.error("[task-list] Không thể cập nhật trạng thái công việc:", taskError);
-      alert(`Không thể cập nhật trạng thái công việc: ${taskError.message}`);
+      toast("Không thể cập nhật trạng thái công việc. Vui lòng thử lại.", "error");
       return;
     }
     if (!taskData?.length) {
-      alert("Không có công việc nào được cập nhật. Kiểm tra quyền truy cập của trưởng nhóm.");
+      toast("Không có công việc nào được cập nhật. Vui lòng kiểm tra quyền truy cập.", "error");
       return;
     }
 
@@ -1428,8 +1515,9 @@
         closeModal(dom.progressModal);
         closeModal(dom.detailModal);
         await loadData();
-        alert(
-          `Đã cập nhật trạng thái công việc, nhưng không thể đồng bộ trạng thái phân công${assignmentError ? `: ${assignmentError.message}` : "."}`
+        toast(
+          "Đã cập nhật trạng thái công việc nhưng chưa thể đồng bộ trạng thái phân công. Vui lòng tải lại trang.",
+          "error"
         );
         return;
       }
@@ -1456,18 +1544,7 @@
      TOAST + CONFIRM
   ========================================================= */
   function toast(message, type = "success") {
-    const stack = $("#toastStack");
-    if (!stack) return;
-    const el = document.createElement("div");
-    el.className = `toast toast-${type}`;
-    el.setAttribute("role", type === "error" ? "alert" : "status");
-    el.textContent = message;
-    stack.appendChild(el);
-    requestAnimationFrame(() => el.classList.add("show"));
-    setTimeout(() => {
-      el.classList.remove("show");
-      setTimeout(() => el.remove(), 250);
-    }, type === "error" ? 5500 : 2800);
+    window.AppFeedback.toast(message, type);
   }
 
   let confirmResolver = null;
@@ -1520,7 +1597,7 @@
     const message = String(error?.message || "");
     if (error?.code === "PGRST202" || error?.code === "42883" ||
         /could not find the function/i.test(message)) {
-      return "Supabase chưa có hàm xử lý công việc. Hãy chạy migration 20261130130000_task_crud_rpc.sql.";
+      return "Hệ thống chưa sẵn sàng xử lý thao tác này. Vui lòng liên hệ quản trị viên.";
     }
     if (error?.code === "42501" || /only a team leader/i.test(message)) {
       return "Chỉ trưởng nhóm mới có quyền thực hiện thao tác này.";
@@ -1534,7 +1611,7 @@
     if (/event is required/i.test(message)) return "Vui lòng chọn sự kiện.";
     if (/event was not found/i.test(message)) return "Sự kiện không thuộc nhóm của bạn.";
     if (/does not belong to this workspace/i.test(message)) return "Có thành viên không thuộc nhóm của bạn.";
-    return message || "Có lỗi xảy ra, vui lòng thử lại.";
+    return "Không thể lưu công việc. Vui lòng thử lại.";
   }
 
   function toLocalInput(at, date, time) {
@@ -1897,7 +1974,7 @@
       await createManualChangeContext();
     } catch (error) {
       console.error("[task-list] Không thể ghi nhận nguồn xóa thủ công:", error);
-      toast(`Không thể chuẩn bị lịch sử xóa: ${error.message}`, "error");
+      toast("Không thể lưu thao tác xóa vào lịch sử. Vui lòng thử lại.", "error");
       return;
     }
 
@@ -1932,7 +2009,7 @@
       state.group = "";
       state.status = "all";
       state.overdueOnly = false;
-      dom.groupTabs.forEach(b => b.classList.toggle("active", !b.dataset.group));
+      groupFilterButtons().forEach(b => b.classList.toggle("active", !b.dataset.group));
       syncFilterControls();
       applyFilters();
     });
@@ -1951,11 +2028,14 @@
       }
     });
 
-    dom.groupTabs.forEach(button => button.addEventListener("click", () => {
+    dom.groupTabs?.addEventListener("click", event => {
+      const button = event.target.closest(".group-filter");
+      if (!button) return;
+
       state.group = button.dataset.group || "";
-      dom.groupTabs.forEach(b => b.classList.toggle("active", b === button));
+      groupFilterButtons().forEach(b => b.classList.toggle("active", b === button));
       applyFilters();
-    }));
+    });
     dom.statusTabs.forEach(button => button.addEventListener("click", () => {
       if (button.hasAttribute("data-overdue-filter")) {
         state.overdueOnly = !state.overdueOnly;
@@ -2213,7 +2293,7 @@
       await loadData();
     } catch (error) {
       console.error("[task-list]", error);
-      showMessage(error.message || "Không thể tải danh sách công việc. Kiểm tra quyền truy cập Supabase/RLS.");
+      showMessage("Không thể tải danh sách công việc. Vui lòng kiểm tra kết nối và thử lại.");
     }
   }
 

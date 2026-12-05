@@ -498,6 +498,18 @@ function canUpdateMember(memberId) {
             String(currentAccountMemberId) === String(memberId));
 }
 
+function syncResponsiveTableLabels(tbody) {
+    const table = tbody?.closest("table");
+    if (!table) return;
+
+    const labels = [...table.querySelectorAll("thead th")].map(cell =>
+        cell.textContent.trim() || cell.getAttribute("aria-label") || ""
+    );
+    [...tbody.rows].forEach(row => [...row.cells].forEach((cell, index) => {
+        if (cell.colSpan > 1) return;
+        cell.dataset.label = labels[index] || "";
+    }));
+}
 
 /* =====================================================
    6. RENDER MEMBER TABLE
@@ -600,6 +612,8 @@ function renderMembers() {
         DOM.tableBody.appendChild(row);
 
     });
+
+    syncResponsiveTableLabels(DOM.tableBody);
 
     updateTableInfo(filteredMembers.length);
 
@@ -1090,7 +1104,10 @@ async function handleWorkspaceInvitationAction(event) {
         await loadMembers();
     } catch (error) {
         console.error("Không thể cập nhật lời mời workspace:", error);
-        window.alert("Không thể cập nhật lời mời. Vui lòng kiểm tra quyền truy cập Supabase.");
+        window.AppFeedback.toast(
+            "Không thể cập nhật lời mời. Vui lòng thử lại hoặc liên hệ quản trị viên.",
+            "error"
+        );
         button.disabled = false;
     }
 }
@@ -1411,7 +1428,7 @@ async function saveMemberAvailability() {
         renderMemberDetail(member);
     } catch (error) {
         console.error("Không thể lưu thời gian rảnh:", error);
-        showAvailabilityMessage(`Không lưu được thời gian rảnh: ${error.message}`, "error");
+        showAvailabilityMessage("Không lưu được thời gian rảnh. Vui lòng thử lại.", "error");
     } finally {
         button.disabled = false;
         button.textContent = "Lưu thời gian rảnh";
@@ -1521,15 +1538,18 @@ document.addEventListener("click", event => {
 function openRemoveMemberConfirmation(memberId, button) {
     const member = members.find(item => String(item.id) === String(memberId));
     if (!member) {
-        window.alert("Không tìm thấy thành viên cần xóa.");
+        window.AppFeedback.toast("Không tìm thấy thành viên cần xóa.", "error");
         return;
     }
     if (!currentUserCanManageWorkspace) {
-        window.alert("Chỉ trưởng nhóm mới có thể xóa thành viên khác khỏi workspace.");
+        window.AppFeedback.toast(
+            "Chỉ trưởng nhóm mới có thể xóa thành viên khỏi workspace.",
+            "error"
+        );
         return;
     }
     if (String(memberId) === String(currentAccountMemberId)) {
-        window.alert("Bạn không thể tự xóa mình khỏi workspace.");
+        window.AppFeedback.toast("Bạn không thể tự xóa mình khỏi workspace.", "error");
         return;
     }
 
@@ -1577,10 +1597,15 @@ async function removeWorkspaceMember(memberId, button) {
         DOM.detailPanel.hidden = true;
         currentMemberId = null;
         await loadMembers();
-        window.alert(`${member.name || "Thành viên"} đã được xóa khỏi workspace.`);
+        window.AppFeedback.toast(
+            `${member.name || "Thành viên"} đã được xóa khỏi workspace. Các công việc được giao vẫn được giữ lại.`
+        );
     } catch (error) {
         console.error("Không thể xóa thành viên khỏi workspace:", error);
-        window.alert(`Không thể xóa thành viên khỏi workspace: ${error.message || "Lỗi Supabase không xác định."}`);
+        window.AppFeedback.toast(
+            "Không thể xóa thành viên. Vui lòng thử lại.",
+            "error"
+        );
     } finally {
         if (button.isConnected) {
             button.disabled = false;
@@ -1681,13 +1706,13 @@ if (DOM.addForm) {
             DOM.addForm.reset();
             await loadMembers();
             closeAddMemberModal();
-            window.alert(result.requiresEmailConfirmation
+            window.AppFeedback.toast(result.requiresEmailConfirmation
                 ? "Đã tạo tài khoản và thêm vào workspace. Thành viên cần xác nhận email trước khi đăng nhập."
                 : "Đã tạo tài khoản và thêm thành viên vào workspace.");
         } catch (error) {
             console.error("Không thể tạo tài khoản thành viên:", error);
             setInvitationFeedback(
-                error.message || "Không thể tạo tài khoản. Vui lòng thử lại.",
+                "Không thể tạo tài khoản. Vui lòng kiểm tra thông tin và thử lại.",
                 "error"
             );
         } finally {
@@ -1710,7 +1735,10 @@ if (DOM.updateForm) {
 
         if (!currentMemberId) return;
         if (!canUpdateMember(currentMemberId)) {
-            alert("Bạn chỉ có thể cập nhật thông tin của chính mình.");
+            window.AppFeedback.toast(
+                "Bạn chỉ có thể cập nhật thông tin của chính mình.",
+                "error"
+            );
             closeUpdateMemberModal();
             return;
         }
@@ -1724,7 +1752,7 @@ if (DOM.updateForm) {
         );
 
         if (!member) {
-            alert("Không tìm thấy thành viên cần cập nhật.");
+            window.AppFeedback.toast("Không tìm thấy thành viên cần cập nhật.", "error");
             return;
         }
         if (!memberName) {
@@ -1829,7 +1857,10 @@ if (DOM.updateForm) {
 
         } catch (error) {
             console.error("Không thể cập nhật thành viên:", error);
-            alert(`Không thể cập nhật thông tin: ${error.message || "Lỗi Supabase không xác định."}`);
+            window.AppFeedback.toast(
+                "Không thể cập nhật thông tin thành viên. Vui lòng thử lại.",
+                "error"
+            );
         } finally {
             if (submitButton) {
                 submitButton.disabled = false;

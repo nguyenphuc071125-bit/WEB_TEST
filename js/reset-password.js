@@ -5,7 +5,7 @@ const resetPasswordSubmit = document.getElementById("resetPasswordSubmit");
 const recoveryStatus = document.getElementById("recoveryStatus");
 const resetFeedback = document.getElementById("resetFeedback");
 
-function showRecoveryStatus(message, color = "#d9404f") {
+function showRecoveryStatus(message, color = "var(--danger)") {
     recoveryStatus.textContent = message;
     recoveryStatus.style.color = color;
     recoveryStatus.hidden = false;
@@ -32,7 +32,7 @@ async function initializePasswordReset() {
 resetPasswordForm.addEventListener("submit", async event => {
     event.preventDefault();
     resetFeedback.textContent = "";
-    resetFeedback.style.color = "#d9404f";
+    resetFeedback.style.color = "var(--danger)";
 
     const password = newPasswordInput.value;
     if (password.length < 8) {
@@ -55,7 +55,7 @@ resetPasswordForm.addEventListener("submit", async event => {
 
         resetPasswordForm.hidden = true;
         resetFeedback.textContent = "";
-        showRecoveryStatus("Đặt lại mật khẩu thành công. Bạn có thể quay lại đăng nhập.", "#2f9b74");
+        showRecoveryStatus("Đặt lại mật khẩu thành công. Bạn có thể quay lại đăng nhập.", "var(--success)");
     } catch (error) {
         console.error("Không thể cập nhật mật khẩu:", error);
         resetFeedback.textContent = `Không cập nhật được mật khẩu: ${error.message}`;

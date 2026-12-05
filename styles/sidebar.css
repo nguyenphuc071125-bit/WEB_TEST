@@ -8,10 +8,6 @@
     box-sizing: border-box;
 }
 
-:root {
-    --sidebar-width: 265px;
-}
-
 /* SIDEBAR CONTAINER */
 
 #sidebar-container {
@@ -25,6 +21,29 @@
     transition: width 0.24s ease, transform 0.24s ease;
 }
 
+#sidebar-container:empty {
+    width: var(--sidebar-width);
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+}
+
+#sidebar-container:empty::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background:
+        linear-gradient(var(--border) 0 0) 18px 30px / 38px 38px no-repeat,
+        linear-gradient(var(--border) 0 0) 67px 39px / 112px 14px no-repeat,
+        linear-gradient(var(--surface-secondary) 0 0) 17px 91px / calc(100% - 34px) 24px no-repeat,
+        repeating-linear-gradient(
+            to bottom,
+            var(--surface-secondary) 0 36px,
+            transparent 36px 52px
+        ) 13px 139px / calc(100% - 26px) 244px no-repeat,
+        linear-gradient(var(--border) 0 0) 17px calc(100% - 78px) / 36px 36px no-repeat,
+        linear-gradient(var(--surface-secondary) 0 0) 63px calc(100% - 69px) / 112px 14px no-repeat;
+}
+
 /* SIDEBAR */
 
 .sidebar {
@@ -32,15 +51,15 @@
 
     width: 100%;
     height: 100%;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Nunito', 'Be Vietnam Pro', sans-serif;
 
     padding: 27px 17px 13px;
 
     display: flex;
     flex-direction: column;
 
-    background: #ffffff;
-    border-right: 1px solid #f5dce8;
+    background: var(--palette-color-ffffff);
+    border-right: 1px solid var(--border);
 
     overflow: hidden;
     overflow-x: hidden;
@@ -53,8 +72,8 @@
 }
 
 .sidebar::-webkit-scrollbar-thumb {
-    background: #e5e5e5;
-    border-radius: 10px;
+    background: var(--palette-color-e5e5e5);
+    border-radius: var(--radius-md);
 }
 
 /* =========================================
@@ -64,9 +83,9 @@
 .sidebar-brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-2-5);
 
-    padding: 0 8px;
+    padding: 0 var(--space-2);
     margin-bottom: 15px;
 
     flex-shrink: 0;
@@ -85,16 +104,16 @@
 
     width: 72px;
     height: 100vh;
-    padding: 16px 12px;
+    padding: var(--space-4) var(--space-3);
 
     display: none;
     align-items: flex-start;
     justify-content: center;
 
     border: 0;
-    border-right: 1px solid #f5dce8;
+    border-right: 1px solid var(--border);
     border-radius: 0;
-    background: #ffffff;
+    background: var(--palette-color-ffffff);
     box-shadow: none;
 }
 
@@ -113,22 +132,22 @@ body.sidebar-collapsed #sidebar-container,
 html.sidebar-collapsed #sidebar-container {
     width: 72px;
     transform: none;
-    background: #ffffff;
-    border-right: 1px solid #f5dce8;
+    background: var(--palette-color-ffffff);
+    border-right: 1px solid var(--border);
     pointer-events: auto;
 }
 
 body.sidebar-collapsed .sidebar,
 html.sidebar-collapsed .sidebar {
     display: flex;
-    padding: 20px 9px 12px;
+    padding: var(--space-5) 9px var(--space-3);
 }
 
 body.sidebar-collapsed .sidebar-brand,
 html.sidebar-collapsed .sidebar-brand {
     justify-content: center;
     padding: 0;
-    margin-bottom: 20px;
+    margin-bottom: var(--space-5);
 }
 
 body.sidebar-collapsed .sidebar-brand span,
@@ -163,7 +182,7 @@ body.sidebar-collapsed .sidebar-user,
 html.sidebar-collapsed .sidebar-user {
     justify-content: center;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     padding: 13px 0 0;
 }
 
@@ -179,7 +198,7 @@ html.sidebar-collapsed .chat-history {
 
 body.sidebar-collapsed .chat-history-header,
 html.sidebar-collapsed .chat-history-header {
-    margin-bottom: 4px;
+    margin-bottom: var(--space-1);
 }
 
 body.sidebar-collapsed .chat-history-toggle,
@@ -194,7 +213,7 @@ body.sidebar-collapsed .chat-history-list,
 html.sidebar-collapsed .chat-history-list {
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
 }
 
 body.sidebar-collapsed .chat-history-row,
@@ -206,7 +225,7 @@ body.sidebar-collapsed .chat-history-item,
 html.sidebar-collapsed .chat-history-item {
     width: 54px;
     justify-content: center;
-    padding: 8px 0;
+    padding: var(--space-2) 0;
 }
 
 body.sidebar-collapsed .chat-history-item span,
@@ -258,7 +277,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     font-size: 22px;
     font-weight: 500;
     letter-spacing: -0.8px;
-    color: #4a3550;
+    color: var(--text-primary);
     white-space: nowrap;
 }
 
@@ -269,8 +288,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .workspace-name {
     padding: 0 9px;
     margin: 0 0 35px;
-    color: #8e7a98;
-    font-size: 10px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
     font-weight: 500;
     letter-spacing: 0.1px;
     white-space: nowrap;
@@ -297,14 +316,14 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
 
     padding: 0 13px;
 
     border-radius: 11px;
     text-decoration: none;
 
-    color: #8e7a98;
+    color: var(--text-secondary);
 
     font-size: 14px;
     font-weight: 400;
@@ -334,21 +353,21 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 /* HOVER */
 
 .menu-item:hover {
-    background: #fff5f9;
-    color: #d4568d;
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 /* ACTIVE */
 
 .menu-item.active {
-    background: #ffeaf3;
-    color: #d44f87;
+    background: var(--primary-light);
+    color: var(--primary);
     font-weight: 600;
 }
 
 .menu-item.active i,
 .menu-item.active svg {
-    color: #d4568d;
+    color: var(--primary);
     stroke-width: 2.2;
 }
 
@@ -372,7 +391,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .chat-history-header {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     margin-bottom: 14px;
     flex: 0 0 auto;
 }
@@ -388,7 +407,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     margin: 0;
     border: 0;
     background: transparent;
-    color: #8e7a98;
+    color: var(--text-secondary);
     cursor: pointer;
     text-align: left;
 }
@@ -418,9 +437,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     height: 30px;
     padding: 0;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     background: transparent;
-    color: #9d8596;
+    color: var(--palette-color-9d8596);
     cursor: pointer;
 }
 
@@ -434,8 +453,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .chat-history-clear:hover {
-    background: #ffecef;
-    color: #c62828;
+    background: var(--danger-bg);
+    color: var(--palette-color-c62828);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -445,11 +464,11 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .section-label {
-    font-size: 10px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     letter-spacing: 0.1px;
 
-    color: #8e7a98;
+    color: var(--text-secondary);
 }
 
 .chat-history-list {
@@ -471,14 +490,14 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
 
     padding: 9px 13px;
 
     border-radius: 9px;
 
-    font-size: 13px;
-    color: #8e7a98;
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
     text-decoration: none;
 
     cursor: pointer;
@@ -511,18 +530,18 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .chat-history-item:hover {
-    background: #fff5f9;
-    color: #d4568d;
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .chat-history-context-menu {
     position: fixed;
     z-index: 2500;
     width: 190px;
-    padding: 4px;
-    border: 1px solid #f5dce8;
+    padding: var(--space-1);
+    border: 1px solid var(--border);
     border-radius: 9px;
-    background: #fff;
+    background: var(--palette-color-fff);
     box-shadow: 0 8px 24px rgba(140, 70, 110, .18);
 }
 
@@ -538,11 +557,11 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     gap: 9px;
     padding: 0 9px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-tight);
     background: transparent;
-    color: #c93345;
+    color: var(--danger);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     text-align: left;
     cursor: pointer;
 }
@@ -550,7 +569,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .chat-history-context-delete:hover,
 .chat-history-context-delete:focus-visible {
     outline: none;
-    background: #ffecef;
+    background: var(--danger-bg);
 }
 
 .chat-history-context-delete svg {
@@ -566,15 +585,15 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .sidebar-user {
     margin-top: auto;
 
-    min-height: 56px;
+    min-height: 64px;
 
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-1);
 
-    padding: 13px 8px 0;
+    padding: 12px 0 0;
 
-    border-top: 1px solid #f7e8f0;
+    border-top: 1px solid var(--palette-color-f7e8f0);
 
     flex-shrink: 0;
 }
@@ -591,10 +610,10 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
     border-radius: 50%;
 
-    background: #ffeaf3;
-    color: #d4568d;
+    background: var(--primary-light);
+    color: var(--primary);
 
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     text-decoration: none;
 }
@@ -605,7 +624,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
 }
 
 .user-info strong {
@@ -613,20 +632,20 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     text-overflow: ellipsis;
     white-space: nowrap;
 
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
-    color: #222222;
+    color: var(--palette-color-222222);
 }
 
 .user-info span {
-    font-size: 10px;
-    color: #a995b2;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
     white-space: nowrap;
 }
 
 .setting-button {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
 
     flex-shrink: 0;
 
@@ -635,10 +654,10 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     justify-content: center;
 
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
 
     background: transparent;
-    color: #8e7a98;
+    color: var(--text-secondary);
 
     cursor: pointer;
     transition: 0.2s;
@@ -646,39 +665,39 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .setting-button i,
 .setting-button svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
 }
 
 .setting-button:hover {
-    background: #ffeaf3;
-    color: #d4568d;
+    background: var(--primary-light);
+    color: var(--primary);
 }
 
 .notification-bell-button {
     position: relative;
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
     background: transparent;
-    color: #8e7a98;
+    color: var(--text-secondary);
     cursor: pointer;
     transition: 0.2s;
 }
 
 .notification-bell-button:hover,
 .notification-bell-button[aria-expanded="true"] {
-    background: #ffeaf3;
-    color: #d4568d;
+    background: var(--primary-light);
+    color: var(--primary);
 }
 
 .notification-bell-button svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
 }
 
 .notification-bell-button:focus-visible,
@@ -696,10 +715,10 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     height: 40px;
     display: grid;
     place-items: center;
-    border: 1px solid var(--border, #f5dce8);
+    border: 1px solid var(--border, var(--border));
     border-radius: 50%;
-    background: var(--surface, #fff);
-    color: var(--text-secondary, #777);
+    background: var(--surface, var(--palette-color-fff));
+    color: var(--text-secondary, var(--palette-color-777));
     box-shadow: 0 2px 8px rgba(140, 70, 110, .08);
     cursor: pointer;
     transition: background .2s ease, color .2s ease, border-color .2s ease;
@@ -721,7 +740,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-4);
 }
 
 .tutorial-help-header-host > .tutorial-help-button {
@@ -730,9 +749,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .tutorial-help-button:hover,
 .tutorial-help-button[aria-expanded="true"] {
-    border-color: var(--primary, #d4568d);
-    background: var(--primary-light, #ffeaf3);
-    color: var(--primary-dark, #d4568d);
+    border-color: var(--primary, var(--primary-dark));
+    background: var(--primary-light, var(--primary-light));
+    color: var(--primary-dark, var(--primary-dark));
 }
 
 .tutorial-help-button svg {
@@ -752,7 +771,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     z-index: 3000;
     display: grid;
     place-items: center;
-    padding: 24px;
+    padding: var(--space-6);
     background: rgba(140, 70, 110, .55);
 }
 
@@ -766,10 +785,10 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid var(--border, #f5dce8);
+    border: 1px solid var(--border, var(--border));
     border-radius: 16px;
-    background: var(--surface, #fff);
-    color: var(--text-primary, #362331);
+    background: var(--surface, var(--palette-color-fff));
+    color: var(--text-primary, var(--palette-color-362331));
     box-shadow: 0 24px 70px rgba(140, 70, 110, .25);
 }
 
@@ -778,9 +797,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--border, #f5dce8);
+    gap: var(--space-4);
+    padding: var(--space-3) 18px;
+    border-bottom: 1px solid var(--border, var(--border));
 }
 
 .tutorial-dialog-header h2 {
@@ -789,26 +808,26 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .tutorial-dialog-header p {
-    margin: 4px 0 0;
-    color: var(--text-secondary, #777);
-    font-size: 13px;
+    margin: var(--space-1) 0 0;
+    color: var(--text-secondary, var(--palette-color-777));
+    font-size: var(--fs-sm);
 }
 
 .tutorial-close-button {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
     flex: 0 0 auto;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
     background: transparent;
-    color: var(--text-secondary, #777);
+    color: var(--text-secondary, var(--palette-color-777));
     font-size: 25px;
     line-height: 1;
     cursor: pointer;
 }
 
 .tutorial-close-button:hover {
-    background: var(--surface-secondary, #fcf0f6);
+    background: var(--surface-secondary, var(--palette-color-fcf0f6));
 }
 
 .tutorial-dialog-body {
@@ -831,9 +850,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 16px;
-    border-bottom: 1px solid var(--border, #f5dce8);
+    gap: var(--space-2-5);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--border, var(--border));
 }
 
 .tutorial-search {
@@ -842,11 +861,11 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 0 12px;
-    border: 1px solid var(--border, #f5dce8);
-    border-radius: 999px;
-    background: var(--surface-secondary, #fcf0f6);
-    color: var(--text-secondary, #777);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border, var(--border));
+    border-radius: var(--radius-pill);
+    background: var(--surface-secondary, var(--palette-color-fcf0f6));
+    color: var(--text-secondary, var(--palette-color-777));
 }
 
 .tutorial-search .sr-only {
@@ -874,7 +893,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     border: 0;
     outline: 0;
     background: transparent;
-    color: var(--text-primary, #362331);
+    color: var(--text-primary, var(--palette-color-362331));
 }
 
 .tutorial-search input:focus {
@@ -887,17 +906,17 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     align-items: center;
     justify-content: center;
     gap: 7px;
-    padding: 0 12px;
-    border: 1px solid var(--border, #f5dce8);
-    border-radius: 999px;
-    background: var(--surface, #fff);
-    color: var(--text-primary, #362331);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border, var(--border));
+    border-radius: var(--radius-pill);
+    background: var(--surface, var(--palette-color-fff));
+    color: var(--text-primary, var(--palette-color-362331));
     font-weight: 700;
     cursor: pointer;
 }
 
 .tutorial-refresh-button:hover {
-    background: var(--surface-secondary, #fcf0f6);
+    background: var(--surface-secondary, var(--palette-color-fcf0f6));
 }
 
 .tutorial-refresh-button svg {
@@ -909,16 +928,16 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     min-width: 0;
     min-height: 0;
     overflow-y: auto;
-    padding: 14px 12px;
-    border-right: 1px solid var(--border, #f5dce8);
-    background: var(--surface-secondary, #fcf8fb);
+    padding: 14px var(--space-3);
+    border-right: 1px solid var(--border, var(--border));
+    background: var(--surface-secondary, var(--palette-color-fcf8fb));
 }
 
 .tutorial-category-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-2);
     margin-bottom: 9px;
 }
 
@@ -930,14 +949,14 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .tutorial-category-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1-5);
 }
 
 .tutorial-category {
     overflow: hidden;
-    border: 1px solid var(--border, #f5dce8);
-    border-radius: 10px;
-    background: var(--surface, #fff);
+    border: 1px solid var(--border, var(--border));
+    border-radius: var(--radius-md);
+    background: var(--surface, var(--palette-color-fff));
 }
 
 .tutorial-category summary {
@@ -945,9 +964,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 8px 10px;
-    color: var(--text-primary, #362331);
+    gap: var(--space-2-5);
+    padding: var(--space-2) var(--space-2-5);
+    color: var(--text-primary, var(--palette-color-362331));
     font-weight: 700;
     cursor: pointer;
     list-style: none;
@@ -960,7 +979,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .tutorial-category summary::after {
     content: "⌄";
     flex: 0 0 auto;
-    color: var(--cute-pink-dark, #b8427a);
+    color: var(--primary-dark, var(--primary-dark));
     transition: transform .18s ease;
 }
 
@@ -970,8 +989,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .tutorial-category-count {
     margin-left: auto;
-    color: var(--text-secondary, #777);
-    font-size: 12px;
+    color: var(--text-secondary, var(--palette-color-777));
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
@@ -983,11 +1002,11 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .tutorial-article-button {
     width: 100%;
-    padding: 7px 8px;
+    padding: 7px var(--space-2);
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--text-secondary, #594a55);
+    color: var(--text-secondary, var(--palette-color-594a55));
     text-align: left;
     line-height: 1.4;
     cursor: pointer;
@@ -995,8 +1014,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .tutorial-article-button:hover,
 .tutorial-article-button.is-active {
-    background: var(--primary-soft, #fce8f1);
-    color: var(--cute-pink-dark, #b8427a);
+    background: var(--primary-soft, var(--palette-color-fce8f1));
+    color: var(--primary-dark, var(--primary-dark));
 }
 
 .tutorial-article-panel {
@@ -1006,7 +1025,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    background: var(--surface, #fff);
+    background: var(--surface, var(--palette-color-fff));
 }
 
 .tutorial-category-toggle-button,
@@ -1018,17 +1037,17 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid var(--border, #f5dce8);
-    border-radius: 8px;
-    background: var(--surface, #fff);
-    color: var(--text-secondary, #777);
+    border: 1px solid var(--border, var(--border));
+    border-radius: var(--radius-soft);
+    background: var(--surface, var(--palette-color-fff));
+    color: var(--text-secondary, var(--palette-color-777));
     cursor: pointer;
 }
 
 .tutorial-category-toggle-button:hover,
 .tutorial-category-reopen-button:hover {
-    background: var(--primary-soft, #fce8f1);
-    color: var(--cute-pink-dark, #b8427a);
+    background: var(--primary-soft, var(--palette-color-fce8f1));
+    color: var(--primary-dark, var(--primary-dark));
 }
 
 .tutorial-category-toggle-button svg,
@@ -1059,9 +1078,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: var(--space-2-5);
     padding: 28px;
-    color: var(--text-secondary, #777);
+    color: var(--text-secondary, var(--palette-color-777));
     text-align: center;
 }
 
@@ -1074,12 +1093,12 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .tutorial-article-placeholder > svg {
     width: 34px;
     height: 34px;
-    color: var(--cute-pink, #d95c93);
+    color: var(--primary, var(--primary));
 }
 
 .tutorial-article-placeholder h3 {
     margin: 0;
-    color: var(--text-primary, #362331);
+    color: var(--text-primary, var(--palette-color-362331));
     font-size: 17px;
 }
 
@@ -1093,9 +1112,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border, #f5dce8);
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border, var(--border));
 }
 
 .tutorial-article-header h3 {
@@ -1106,9 +1125,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .tutorial-article-header a {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    color: var(--cute-pink-dark, #b8427a);
-    font-size: 13px;
+    gap: var(--space-1-5);
+    color: var(--primary-dark, var(--primary-dark));
+    font-size: var(--fs-sm);
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
@@ -1126,13 +1145,13 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .tutorial-empty,
 .tutorial-error {
     margin: 0;
-    color: var(--text-secondary, #85667c);
-    font-size: 13px;
+    color: var(--text-secondary, var(--palette-color-85667c));
+    font-size: var(--fs-sm);
     line-height: 1.6;
 }
 
 .tutorial-error {
-    color: var(--danger, #c93345);
+    color: var(--danger, var(--danger));
 }
 
 .tutorial-document-frame {
@@ -1141,16 +1160,16 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     min-height: 340px;
     border: 0;
     border-radius: 0;
-    background: #fff;
+    background: var(--palette-color-fff);
 }
 
 .tutorial-status {
     flex: 0 0 auto;
     margin: 0;
-    padding: 10px 24px;
-    border-top: 1px solid var(--border, #f5dce8);
-    color: var(--text-secondary, #85667c);
-    font-size: 11px;
+    padding: var(--space-2-5) var(--space-6);
+    border-top: 1px solid var(--border, var(--border));
+    color: var(--text-secondary, var(--palette-color-85667c));
+    font-size: var(--fs-sm);
     line-height: 1.5;
 }
 
@@ -1159,23 +1178,25 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .tutorial-status {
-    color: var(--danger, #c93345);
+    color: var(--danger, var(--danger));
 }
 
 .notification-unread-count {
     position: absolute;
-    top: -4px;
-    right: -5px;
+    top: -8px;
+    right: -4px;
+    z-index: 1;
+    pointer-events: none;
     min-width: 17px;
     height: 17px;
     display: grid;
     place-items: center;
-    padding: 0 4px;
-    border: 2px solid #fff;
-    border-radius: 20px;
-    background: #d9404f;
-    color: #fff;
-    font-size: 9px;
+    padding: 0 var(--space-1);
+    border: 2px solid var(--palette-color-fff);
+    border-radius: var(--radius-xl);
+    background: var(--danger);
+    color: var(--palette-color-fff);
+    font-size: var(--fs-sm);
     font-weight: 700;
     line-height: 1;
 }
@@ -1192,9 +1213,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     width: min(360px, calc(100vw - var(--sidebar-width) - 24px));
     max-height: min(480px, calc(100vh - 28px));
     overflow: hidden;
-    border: 1px solid #f5dce8;
+    border: 1px solid var(--border);
     border-radius: 12px;
-    background: #fff;
+    background: var(--palette-color-fff);
     box-shadow: 0 12px 36px rgba(140, 70, 110, .18);
 }
 
@@ -1207,15 +1228,15 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
     padding: 0 14px;
-    border-bottom: 1px solid #f5dce8;
+    border-bottom: 1px solid var(--border);
 }
 
 .notification-panel-header h2 {
     margin: 0;
-    color: #4a3550;
-    font-size: 13px;
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
     font-weight: 650;
 }
 
@@ -1223,8 +1244,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     padding: 5px 0;
     border: 0;
     background: transparent;
-    color: #d4568d;
-    font-size: 10px;
+    color: var(--primary);
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
 }
@@ -1237,9 +1258,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .notification-list-empty {
     margin: 0;
-    padding: 20px 12px;
-    color: #8e7a98;
-    font-size: 11px;
+    padding: var(--space-5) var(--space-3);
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
     text-align: center;
 }
 
@@ -1247,22 +1268,22 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     width: 100%;
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    padding: 10px;
+    gap: var(--space-2-5);
+    padding: var(--space-2-5);
     border: 0;
-    border-radius: 8px;
-    background: #fff;
-    color: #4a3550;
+    border-radius: var(--radius-soft);
+    background: var(--palette-color-fff);
+    color: var(--text-primary);
     text-align: left;
     cursor: pointer;
 }
 
 .notification-item:hover {
-    background: #fff8fb;
+    background: var(--palette-color-fff8fb);
 }
 
 .notification-item.is-unread {
-    background: #fff5f9;
+    background: var(--primary-soft);
 }
 
 .notification-item-icon {
@@ -1272,8 +1293,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: grid;
     place-items: center;
     border-radius: 9px;
-    background: #ffeaf3;
-    color: #d4568d;
+    background: var(--primary-light);
+    color: var(--primary);
 }
 
 .notification-item-icon svg {
@@ -1290,14 +1311,14 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .notification-item-content strong {
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 650;
 }
 
 .notification-item-content span,
 .notification-item-content small {
-    color: #8e7a98;
-    font-size: 10px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
     line-height: 1.45;
 }
 
@@ -1307,7 +1328,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     flex: 0 0 7px;
     margin-top: 5px;
     border-radius: 50%;
-    background: #d4568d;
+    background: var(--primary-dark);
 }
 
 .notification-detail-backdrop {
@@ -1329,10 +1350,10 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     max-height: 90vh;
     overflow-y: auto;
     padding: 18px;
-    border: 1px solid #f5dce8;
+    border: 1px solid var(--border);
     border-radius: 12px;
-    background: #fff;
-    color: #4a3550;
+    background: var(--palette-color-fff);
+    color: var(--text-primary);
     box-shadow: 0 16px 48px rgba(140, 70, 110, .24);
 }
 
@@ -1342,19 +1363,19 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
 }
 
 .notification-detail-dialog header h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-md);
 }
 
 .notification-detail-dialog header button {
-    width: 30px;
-    height: 30px;
+    width: 40px;
+    height: 40px;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: inherit;
     font-size: 22px;
@@ -1362,40 +1383,40 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .notification-detail-dialog > p {
-    margin: 16px 0;
-    color: #6b4b62;
-    font-size: 13px;
+    margin: var(--space-4) 0;
+    color: var(--palette-color-6b4b62);
+    font-size: var(--fs-sm);
     line-height: 1.6;
     overflow-wrap: anywhere;
 }
 
 .notification-detail-meta {
     justify-content: flex-start;
-    color: #8e7a98;
-    font-size: 11px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .notification-detail-dialog footer {
     justify-content: flex-end;
-    margin-top: 20px;
+    margin-top: var(--space-5);
 }
 
 .notification-detail-dialog footer button {
     min-height: 34px;
-    padding: 0 12px;
-    border: 1px solid #ece1e9;
-    border-radius: 7px;
-    background: #fff;
-    color: #d4568d;
-    font-size: 11px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--palette-color-ece1e9);
+    border-radius: var(--radius-sm);
+    background: var(--palette-color-fff);
+    color: var(--primary);
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
 }
 
 .notification-detail-dialog footer .notification-detail-task-button {
-    border-color: #d4568d;
-    background: #d4568d;
-    color: #fff;
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--palette-color-fff);
 }
 
 .notification-detail-dialog button:focus-visible {
@@ -1407,28 +1428,28 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     position: fixed;
     z-index: 3000;
     top: 18px;
-    right: 18px;
-    width: min(360px, calc(100vw - 36px));
+    right: 68px;
+    width: min(320px, calc(100vw - 36px));
     display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 13px;
-    border: 1px solid #f9d7e5;
-    border-radius: 11px;
-    background: #fff;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2-5) var(--space-3);
+    border: 1px solid var(--palette-color-f9d7e5);
+    border-radius: var(--radius-lg);
+    background: var(--palette-color-fff);
     box-shadow: 0 10px 28px rgba(140, 70, 110, .18);
     animation: notification-toast-in .2s ease-out;
 }
 
 .notification-toast-icon {
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
     display: grid;
     place-items: center;
-    border-radius: 9px;
-    background: #ffeaf3;
-    color: #d4568d;
+    border-radius: var(--radius-md);
+    background: var(--primary-light);
+    color: var(--primary);
 }
 
 .notification-toast-icon svg {
@@ -1439,20 +1460,28 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .notification-toast-content {
     min-width: 0;
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .notification-toast-content strong {
     display: block;
-    margin-bottom: 3px;
-    color: #4a3550;
-    font-size: 11px;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .notification-toast-content span {
-    display: block;
-    color: #8e7a98;
-    font-size: 10px;
-    line-height: 1.45;
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .notification-toast-close {
@@ -1462,15 +1491,15 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: grid;
     place-items: center;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-tight);
     background: transparent;
-    color: #8e7a98;
+    color: var(--text-secondary);
     cursor: pointer;
 }
 
 .notification-toast-close:hover {
-    background: #fff5f9;
-    color: #b8427a;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
 }
 
 .notification-toast-close svg {
@@ -1491,8 +1520,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 12px;
-    font-family: 'Inter', sans-serif;
+    gap: var(--space-3);
+    font-family: 'Nunito', 'Be Vietnam Pro', sans-serif;
     pointer-events: none;
 }
 
@@ -1504,9 +1533,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid #f9dbe8;
+    border: 1px solid var(--palette-color-f9dbe8);
     border-radius: 17px;
-    background: #fff8fb;
+    background: var(--palette-color-fff8fb);
     box-shadow: 0 18px 48px rgba(140, 70, 110, .22);
     pointer-events: auto;
     animation: ace-chatbot-appear .18s ease-out;
@@ -1521,10 +1550,10 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
     padding: 9px 13px;
-    background: linear-gradient(110deg, #dc6899, #c44e80);
-    color: #fff;
+    background: linear-gradient(110deg, var(--palette-color-dc6899), var(--palette-color-c44e80));
+    color: var(--palette-color-fff);
 }
 
 .ace-chatbot-header.is-ace-drag-handle {
@@ -1568,7 +1597,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-2-5);
 }
 
 .ace-chatbot-avatar {
@@ -1588,7 +1617,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .ace-chatbot-heading-copy strong {
-    font-size: 15px;
+    font-size: var(--fs-md);
     font-weight: 700;
     line-height: 1.2;
 }
@@ -1596,7 +1625,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .ace-chatbot-heading-copy > span {
     overflow: hidden;
     color: rgba(255, 255, 255, .92);
-    font-size: 12px;
+    font-size: var(--fs-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -1606,7 +1635,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     align-items: center;
     gap: 5px;
     color: rgba(255, 255, 255, .8);
-    font-size: 11px;
+    font-size: var(--fs-sm);
     line-height: 1.2;
 }
 
@@ -1615,7 +1644,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     height: 6px;
     flex: 0 0 6px;
     border-radius: 50%;
-    background: #FFD166;
+    background: var(--palette-color-ffd166);
 }
 
 .ace-chatbot-header-actions {
@@ -1625,14 +1654,14 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .ace-chatbot-header-button {
-    width: 28px;
-    height: 28px;
+    width: 40px;
+    height: 40px;
     display: grid;
     place-items: center;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-soft);
     background: rgba(255, 255, 255, .16);
-    color: #fff;
+    color: var(--palette-color-fff);
     cursor: pointer;
     transition: background .18s ease;
 }
@@ -1651,7 +1680,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    padding: 14px 12px;
+    padding: 14px var(--space-3);
 }
 
 .ace-chatbot-messages[hidden],
@@ -1661,12 +1690,12 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .ace-chatbot-welcome {
     max-width: 100%;
-    padding: 11px 12px;
-    border: 1px solid #eee5ec;
+    padding: 11px var(--space-3);
+    border: 1px solid var(--palette-color-eee5ec);
     border-radius: 12px 12px 12px 4px;
-    background: #fff;
+    background: var(--palette-color-fff);
     box-shadow: 0 2px 6px rgba(140, 70, 110, .04);
-    color: #4a3550;
+    color: var(--text-primary);
     font-size: 14px;
     line-height: 1.55;
 }
@@ -1677,8 +1706,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .ace-chatbot-welcome p:last-child {
     margin-bottom: 0;
-    color: #9b7a92;
-    font-size: 12px;
+    color: var(--palette-color-9b7a92);
+    font-size: var(--fs-sm);
 }
 
 .ace-chatbot-message {
@@ -1686,11 +1715,11 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     max-width: 92%;
     margin: 9px 0;
     padding: 9px 11px;
-    border: 1px solid #eee5ec;
+    border: 1px solid var(--palette-color-eee5ec);
     border-radius: 12px;
-    background: #fff;
-    color: #4a3550;
-    font-size: 13px;
+    background: var(--palette-color-fff);
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
     line-height: 1.55;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
@@ -1698,8 +1727,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .ace-chatbot-message-user {
     margin-left: auto;
-    border-color: #f7d3e2;
-    background: #ffeaf3;
+    border-color: var(--palette-color-f7d3e2);
+    background: var(--primary-light);
 }
 
 .ace-chatbot-message-assistant {
@@ -1716,12 +1745,12 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .ace-chatbot-suggestions button {
     max-width: 100%;
-    padding: 6px 11px;
-    border: 1px solid #f7d3e2;
+    padding: var(--space-1-5) 11px;
+    border: 1px solid var(--palette-color-f7d3e2);
     border-radius: 18px;
-    background: #fff;
-    color: #c84f82;
-    font-size: 12px;
+    background: var(--palette-color-fff);
+    color: var(--palette-color-c84f82);
+    font-size: var(--fs-sm);
     line-height: 1.35;
     text-align: left;
     cursor: pointer;
@@ -1729,8 +1758,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .ace-chatbot-suggestions button:hover {
-    background: #fff5f9;
-    border-color: #f1adca;
+    background: var(--primary-soft);
+    border-color: var(--palette-color-f1adca);
 }
 
 .ace-chatbot-suggestions button:disabled {
@@ -1744,22 +1773,22 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    padding: 16px;
-    background: #fff8fb;
+    padding: var(--space-4);
+    background: var(--palette-color-fff8fb);
 }
 
 .ace-chatbot-history-list {
     display: flex;
     flex-direction: column;
     gap: 7px;
-    margin-top: 12px;
+    margin-top: var(--space-3);
 }
 
 .ace-chatbot-history-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .ace-chatbot-history-clear,
@@ -1770,10 +1799,10 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     width: 30px;
     height: 30px;
     padding: 0;
-    border: 1px solid #f5dce8;
-    border-radius: 8px;
-    background: #fff;
-    color: #8e7a98;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-soft);
+    background: var(--palette-color-fff);
+    color: var(--text-secondary);
     cursor: pointer;
 }
 
@@ -1783,9 +1812,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .ace-chatbot-history-clear:hover,
 .ace-chatbot-history-delete:hover {
-    border-color: #F1B7B7;
-    background: #ffecef;
-    color: #C62828;
+    border-color: var(--palette-color-f1b7b7);
+    background: var(--danger-bg);
+    color: var(--palette-color-c62828);
 }
 
 .ace-chatbot-history-clear svg,
@@ -1805,12 +1834,12 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 10px 11px;
-    border: 1px solid #f5dce8;
+    gap: var(--space-1);
+    padding: var(--space-2-5) 11px;
+    border: 1px solid var(--border);
     border-radius: 9px;
-    background: #fff;
-    color: #5b4560;
+    background: var(--palette-color-fff);
+    color: var(--text-primary);
     text-align: left;
     cursor: pointer;
 }
@@ -1820,26 +1849,26 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .ace-chatbot-history-item:hover {
-    border-color: #f1adca;
-    background: #fff5f9;
+    border-color: var(--palette-color-f1adca);
+    background: var(--primary-soft);
 }
 
 .ace-chatbot-history-item strong {
     overflow: hidden;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .ace-chatbot-history-item small {
-    color: #8e7a98;
-    font-size: 10px;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
 }
 
 .ace-chatbot-history h2 {
     margin: 0;
-    color: #4a3550;
-    font-size: 15px;
+    color: var(--text-primary);
+    font-size: var(--fs-md);
     font-weight: 650;
 }
 
@@ -1851,7 +1880,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     justify-content: center;
     gap: 9px;
     padding: 22px 14px;
-    color: #8e7a98;
+    color: var(--text-secondary);
     text-align: center;
 }
 
@@ -1866,8 +1895,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     place-items: center;
     margin-bottom: 3px;
     border-radius: 15px;
-    background: #ffeaf3;
-    color: #d4568d;
+    background: var(--primary-light);
+    color: var(--primary);
 }
 
 .ace-chatbot-history-icon svg {
@@ -1876,7 +1905,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 .ace-chatbot-history-empty strong {
-    color: #5b4560;
+    color: var(--text-primary);
     font-size: 14px;
     font-weight: 650;
 }
@@ -1884,7 +1913,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 .ace-chatbot-history-empty p {
     max-width: 260px;
     margin: 0;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     line-height: 1.55;
 }
 
@@ -1894,9 +1923,9 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: center;
     gap: 7px;
-    padding: 8px 10px;
-    border-top: 1px solid #efe5ec;
-    background: #fff;
+    padding: var(--space-2) var(--space-2-5);
+    border-top: 1px solid var(--palette-color-efe5ec);
+    background: var(--palette-color-fff);
 }
 
 .ace-chatbot-composer[hidden],
@@ -1906,11 +1935,11 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 .ace-chatbot-status-message {
     margin: 0;
-    padding: 8px 12px;
-    border-top: 1px solid #F0E4C6;
-    background: #FFFAEB;
-    color: #80610D;
-    font-size: 12px;
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--palette-color-f0e4c6);
+    background: var(--palette-color-fffaeb);
+    color: var(--palette-color-80610d);
+    font-size: var(--fs-sm);
     line-height: 1.4;
 }
 
@@ -1922,20 +1951,20 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     resize: none;
     overflow-y: auto;
     padding: 9px 11px;
-    border: 1px solid #e181a9;
-    border-radius: 10px;
-    background: #fff;
-    color: #5b4560;
-    font-size: 13px;
+    border: 1px solid var(--palette-color-e181a9);
+    border-radius: var(--radius-md);
+    background: var(--palette-color-fff);
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
     line-height: 1.4;
 }
 
 .ace-chatbot-composer textarea::placeholder {
-    color: #a88aa0;
+    color: var(--palette-color-a88aa0);
 }
 
 .ace-chatbot-composer textarea:disabled {
-    background: #fff;
+    background: var(--palette-color-fff);
     cursor: not-allowed;
 }
 
@@ -1946,19 +1975,19 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: grid;
     place-items: center;
     border: 0;
-    border-radius: 10px;
-    background: #d46292;
-    color: #fff;
+    border-radius: var(--radius-md);
+    background: var(--palette-color-d46292);
+    color: var(--palette-color-fff);
     cursor: pointer;
     transition: background .18s ease;
 }
 
 .ace-chatbot-composer button:hover {
-    background: #c84f82;
+    background: var(--palette-color-c84f82);
 }
 
 .ace-chatbot-composer button:disabled {
-    background: #ed99bc;
+    background: var(--palette-color-ed99bc);
     cursor: not-allowed;
 }
 
@@ -1972,12 +2001,12 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 6px 15px 6px 8px;
+    padding: var(--space-1-5) 15px var(--space-1-5) var(--space-2);
     border: 0;
     border-radius: 26px;
-    background: linear-gradient(110deg, #dc6b9a, #c44e80);
+    background: linear-gradient(110deg, var(--palette-color-dc6b9a), var(--palette-color-c44e80));
     box-shadow: 0 8px 22px rgba(184, 66, 122, .3);
-    color: #fff;
+    color: var(--palette-color-fff);
     font-size: 14px;
     font-weight: 650;
     cursor: pointer;
@@ -2029,16 +2058,12 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 
 @media (max-width: 840px) {
 
-    :root {
-        --sidebar-width: 72px;
-    }
-
     #sidebar-container {
         width: var(--sidebar-width);
     }
 
     .sidebar {
-        padding: 20px 9px 12px;
+        padding: var(--space-5) 9px var(--space-3);
     }
 
     .sidebar-brand {
@@ -2059,13 +2084,13 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
         display: flex;
         flex-direction: column;
         align-items: center;
-        margin-top: 12px;
+        margin-top: var(--space-3);
     }
 
     .chat-history-header {
         flex-direction: column;
         gap: 2px;
-        margin-bottom: 4px;
+        margin-bottom: var(--space-1);
     }
 
     .chat-history-toggle {
@@ -2074,13 +2099,13 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
         height: 38px;
         justify-content: center;
         padding: 0;
-        margin-bottom: 4px;
+        margin-bottom: var(--space-1);
     }
 
     .chat-history-list {
         flex-direction: column;
         align-items: center;
-        gap: 4px;
+        gap: var(--space-1);
     }
 
     .chat-history-row {
@@ -2095,7 +2120,7 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
         min-height: 38px;
         justify-content: center;
         gap: 0;
-        padding: 8px 0;
+        padding: var(--space-2) 0;
         overflow: hidden;
     }
 
@@ -2120,8 +2145,8 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
         z-index: 1100;
         width: 40px;
         height: 40px;
-        border: 1px solid #f5dce8;
-        background: #fff;
+        border: 1px solid var(--border);
+        background: var(--palette-color-fff);
         box-shadow: 0 2px 8px rgba(140, 70, 110, .08);
     }
 
@@ -2156,16 +2181,16 @@ html.sidebar-collapsed .sidebar-collapse-launcher {
 }
 
 @media (max-width: 700px) {
-    .tutorial-modal { padding: 10px; }
+    .tutorial-modal { padding: var(--space-2-5); }
     .tutorial-dialog { width: 100%; max-height: 94vh; }
-    .tutorial-dialog-header { padding: 16px; }
-    .tutorial-toolbar { padding: 10px 14px; }
+    .tutorial-dialog-header { padding: var(--space-4); }
+    .tutorial-toolbar { padding: var(--space-2-5) 14px; }
     .tutorial-dialog-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(150px, 34%) minmax(0, 1fr); }
     .tutorial-dialog-body.is-category-hidden { grid-template-rows: minmax(0, 1fr); }
-    .tutorial-category-panel { padding: 12px; border-right: 0; border-bottom: 1px solid var(--border, #f5dce8); }
-    .tutorial-category-heading { margin-bottom: 8px; }
-    .tutorial-category-list { gap: 6px; }
-    .tutorial-article-header { align-items: flex-start; flex-direction: column; gap: 8px; padding: 12px 14px; }
+    .tutorial-category-panel { padding: var(--space-3); border-right: 0; border-bottom: 1px solid var(--border, var(--border)); }
+    .tutorial-category-heading { margin-bottom: var(--space-2); }
+    .tutorial-category-list { gap: var(--space-1-5); }
+    .tutorial-article-header { align-items: flex-start; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 14px; }
     .tutorial-document-frame { min-height: 260px; }
-    .tutorial-status { padding: 10px 16px; }
+    .tutorial-status { padding: var(--space-2-5) var(--space-4); }
 }

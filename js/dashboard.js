@@ -341,7 +341,7 @@ function renderTimelinePlanCard(plan) {
         const fbStr = t.feedback_due ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(t.feedback_due)) : "—";
         const badge = isCrit ? `<span class="critical-badge">Đường găng</span>` : `<span class="normal-badge">Dư ${cpm.schedule[t.id]?.slack || 0}h</span>`;
         const primary = t.assignee_name || "Chưa phân công";
-        const backup = t.backup_name ? `<br><small style="color:#8e7a98;">(Dự phòng: ${t.backup_name})</small>` : "";
+        const backup = t.backup_name ? `<br><small style="color:var(--text-secondary);">(Dự phòng: ${t.backup_name})</small>` : "";
 
         return `<tr>
             <td><strong>${t.id}</strong></td>
@@ -358,12 +358,12 @@ function renderTimelinePlanCard(plan) {
     card.innerHTML = `
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
             <strong style="color: var(--primary-dark); font-size: 14px;">📊 KẾ HOẠCH & TIMELINE: ${escapeHTML(event.event_label || "Sự kiện mới")}</strong>
-            <span style="font-size: 11.5px; color: #7a6584; background: #ffe0ee; padding: 2px 8px; border-radius: 4px; font-weight: 600;">
+            <span style="font-size: var(--fs-xs); color: var(--text-muted); background: var(--primary-light); padding: 2px 8px; border-radius: 4px; font-weight: 600;">
                 Tổng thời lượng tối thiểu: ${cpm.totalHours} giờ
             </span>
         </div>
-        <p style="font-size: 12px; color: #7a6584; margin: 0 0 8px;">
-            📌 Đường găng (Critical Path): <strong style="color: #b02a3c;">${cpm.criticalPath.join(" → ") || "Không có"}</strong>
+        <p style="font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 8px;">
+            📌 Đường găng (Critical Path): <strong style="color: var(--danger);">${cpm.criticalPath.join(" → ") || "Không có"}</strong>
         </p>
         <div style="overflow-x: auto;">
             <table class="timeline-table">
@@ -389,7 +389,7 @@ function renderTimelinePlanCard(plan) {
                 <i data-lucide="database" style="width: 14px; height: 14px;"></i>
                 Xác nhận & Lưu vào Supabase
             </button>
-            <span class="save-status-msg" style="font-size: 12px; color: #8e7a98;"></span>
+            <span class="save-status-msg" style="font-size: var(--fs-xs); color: var(--text-secondary);"></span>
         </div>
     `;
 
@@ -403,7 +403,7 @@ function renderTimelinePlanCard(plan) {
 
         try {
             const result = await window.TimelineEngine.savePlanToSupabase(plan);
-            saveBtn.style.background = "#3fb58a";
+            saveBtn.style.background = "var(--success)";
             saveBtn.innerHTML = `<i data-lucide="check" style="width: 14px; height: 14px;"></i> Đã lưu thành công!`;
             statusMsg.textContent = `Đã lưu vào sự kiện ${result.event_id} với ${result.task_count} công việc.`;
             initializeIcons();
@@ -431,7 +431,7 @@ function renderTimelinePlanCard(plan) {
             console.error("Lỗi lưu Supabase:", err);
             saveBtn.disabled = false;
             saveBtn.innerHTML = `<i data-lucide="refresh-cw" style="width: 14px; height: 14px;"></i> Thử lưu lại`;
-            statusMsg.style.color = "#d9404f";
+            statusMsg.style.color = "var(--danger)";
             statusMsg.textContent = `Lỗi: ${err.message}`;
             initializeIcons();
         }
@@ -630,7 +630,7 @@ async function sendMessage(message) {
             DOM.chatSyncStatus.hidden = false;
         } catch (saveError) {
             console.error("Không thể đồng bộ lịch sử trò chuyện:", saveError);
-            DOM.chatSyncStatus.textContent = `Không thể đồng bộ lịch sử: ${saveError.message || "Lỗi Supabase."}`;
+            DOM.chatSyncStatus.textContent = "Không thể đồng bộ lịch sử trò chuyện. Vui lòng thử lại.";
             DOM.chatSyncStatus.dataset.state = "error";
             DOM.chatSyncStatus.hidden = false;
             window.renderChatHistory?.(window.GeminiService.getSavedConversations());
@@ -642,7 +642,7 @@ async function sendMessage(message) {
 
         const errorMessage = {
             role: "assistant",
-            content: `⚠️ ${error.message || "Không thể kết nối đến Gemini Flash. Vui lòng kiểm tra lại API Key hoặc mạng."}`
+            content: "⚠️ Không thể kết nối với trợ lý. Vui lòng thử lại sau."
         };
 
         state.messages.push(errorMessage);
@@ -1027,7 +1027,7 @@ function initializeCreateEventModal() {
             DOM.messageInput?.focus();
         } catch (error) {
             console.error("Không thể tạo sự kiện:", error);
-            let message = `Không thể tạo sự kiện: ${error.message}`;
+            let message = "Không thể tạo sự kiện. Vui lòng kiểm tra thông tin và thử lại.";
             if (uploadedFilePath) {
                 try {
                     const { error: cleanupError } = await client
@@ -1035,10 +1035,12 @@ function initializeCreateEventModal() {
                         .from(EVENT_ATTACHMENT_BUCKET)
                         .remove([uploadedFilePath]);
                     if (cleanupError) {
-                        message += ` Không thể dọn tệp tải lên tạm thời: ${cleanupError.message}`;
+                        console.error("Không thể dọn tệp đính kèm tạm thời:", cleanupError);
+                        message += " Tệp đính kèm tạm thời chưa được dọn.";
                     }
                 } catch (cleanupError) {
-                    message += ` Không thể dọn tệp tải lên tạm thời: ${cleanupError.message}`;
+                    console.error("Không thể dọn tệp đính kèm tạm thời:", cleanupError);
+                    message += " Tệp đính kèm tạm thời chưa được dọn.";
                 }
             }
             DOM.createEventFeedback.textContent = message;
@@ -1075,7 +1077,10 @@ function initializeFileUpload() {
         const file = DOM.fileInput.files[0];
         if (!file) return;
 
-        alert(`Đã chọn tệp: ${file.name}. Tính năng gửi kèm tệp cho Gemini Flash sẽ được tích hợp trong bản cập nhật tới.`);
+        window.AppFeedback.toast(
+            `Đã chọn tệp ${file.name}. Tính năng gửi tệp sẽ sớm được hỗ trợ.`,
+            "info"
+        );
         DOM.fileInput.value = "";
     });
 }
@@ -1101,7 +1106,7 @@ function initializeKeyConfigButton() {
     btn?.addEventListener("click", async () => {
         const key = await window.GeminiService?.requestApiKey();
         if (key) {
-            alert("Đã cập nhật Gemini API Key thành công!");
+            window.AppFeedback.toast("Đã cập nhật Gemini API Key thành công.");
         }
         updateLabel();
     });
@@ -1233,7 +1238,12 @@ async function completeActiveEvent() {
     const button = DOM.completeEventButton;
     if (!event || !button || event.is_completed || button.disabled) return;
 
-    if (!window.confirm(`Xác nhận hoàn tất sự kiện "${event.event_label}"?`)) return;
+    if (!await window.AppFeedback.confirm({
+        title: "Hoàn tất sự kiện?",
+        message: `Sự kiện "${event.event_label}" sẽ được đánh dấu hoàn tất.`,
+        confirmText: "Hoàn tất",
+        tone: "primary"
+    })) return;
 
     button.disabled = true;
     button.textContent = "Đang cập nhật...";
@@ -1262,7 +1272,10 @@ async function completeActiveEvent() {
         console.error("Không thể hoàn tất sự kiện:", error);
         button.disabled = false;
         button.textContent = "Hoàn tất sự kiện";
-        window.alert(`Không thể hoàn tất sự kiện: ${error.message}`);
+        window.AppFeedback.toast(
+            "Không thể hoàn tất sự kiện. Vui lòng thử lại.",
+            "error"
+        );
     }
 }
 

@@ -1363,9 +1363,10 @@
 
         elements.personalBtn?.addEventListener("click", () => {
             if (!state.currentMemberId) {
-                alert(
-                    "Tài khoản chưa được liên kết với thành viên. " +
-                    "Hãy kiểm tra bảng team_members và quyền SELECT của RLS."
+                console.warn("[task-calendar] Tài khoản hiện tại chưa được liên kết với thành viên.");
+                window.AppFeedback.toast(
+                    "Tài khoản của bạn chưa được liên kết với hồ sơ thành viên. Vui lòng liên hệ quản trị viên.",
+                    "error"
                 );
                 return;
             }
@@ -1658,7 +1659,7 @@
 
             renderEmpty(
                 elements.ganttChart,
-                `Không thể tải dữ liệu: ${error.message || "Lỗi không xác định"}`,
+                "Không thể tải dữ liệu. Vui lòng kiểm tra kết nối và thử lại.",
                 true
             );
 

@@ -645,7 +645,12 @@ window.renderChatHistory = function (conversations) {
             event.preventDefault();
             event.stopPropagation();
             closeContextMenu();
-            if (!window.confirm(`Bạn có chắc chắn muốn xóa cuộc trò chuyện "${conversation.title}" không?`)) return;
+            if (!await window.AppFeedback.confirm({
+                title: "Xóa cuộc trò chuyện?",
+                message: `Cuộc trò chuyện "${conversation.title}" sẽ bị xóa khỏi lịch sử.`,
+                confirmText: "Xóa cuộc trò chuyện",
+                tone: "danger"
+            })) return;
 
             try {
                 const userId = window.appUser?.id;
@@ -659,7 +664,10 @@ window.renderChatHistory = function (conversations) {
                 }));
             } catch (error) {
                 console.error("Không thể xóa cuộc trò chuyện:", error);
-                window.alert(`Không thể xóa cuộc trò chuyện: ${error.message || "Lỗi Supabase."}`);
+                window.AppFeedback.toast(
+                    "Không thể xóa cuộc trò chuyện. Vui lòng thử lại.",
+                    "error"
+                );
             }
         });
 
@@ -704,7 +712,12 @@ function initializeChatHistoryToggle(container) {
     });
 
     clearButton?.addEventListener("click", async () => {
-        if (!window.confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử chat trên trang chủ không?")) return;
+        if (!await window.AppFeedback.confirm({
+            title: "Xóa lịch sử chat?",
+            message: "Toàn bộ lịch sử chat trên Trang chủ sẽ bị xóa. Thao tác này không ảnh hưởng đến lịch sử trò chuyện với ACE.",
+            confirmText: "Xóa lịch sử",
+            tone: "danger"
+        })) return;
 
         try {
             const userId = window.appUser?.id;
@@ -719,7 +732,10 @@ function initializeChatHistoryToggle(container) {
             }));
         } catch (error) {
             console.error("Không thể xóa lịch sử chat trang chủ:", error);
-            window.alert(`Không thể xóa lịch sử chat: ${error.message || "Lỗi Supabase."}`);
+            window.AppFeedback.toast(
+                "Không thể xóa lịch sử chat. Vui lòng thử lại.",
+                "error"
+            );
         }
     });
     updateToggle();
@@ -895,7 +911,7 @@ window.loadChatHistory = async function (user) {
         window.renderChatHistory([]);
         const syncStatus = document.getElementById("chatSyncStatus");
         if (syncStatus) {
-            syncStatus.textContent = `Không thể tải lịch sử từ Supabase: ${error.message || "Lỗi Supabase."}`;
+            syncStatus.textContent = "Không thể tải lịch sử trò chuyện. Vui lòng thử lại sau.";
             syncStatus.dataset.state = "error";
             syncStatus.hidden = false;
         }
@@ -1127,7 +1143,12 @@ async function initializeAceChatbot(container, user) {
             deleteButton.appendChild(deleteIcon);
             deleteButton.addEventListener("click", async () => {
                 if (isSending) return;
-                if (!window.confirm(`Bạn có chắc chắn muốn xóa cuộc trò chuyện "${conversation.title}" không?`)) return;
+                if (!await window.AppFeedback.confirm({
+                    title: "Xóa cuộc trò chuyện?",
+                    message: `Cuộc trò chuyện "${conversation.title}" sẽ bị xóa khỏi lịch sử.`,
+                    confirmText: "Xóa cuộc trò chuyện",
+                    tone: "danger"
+                })) return;
 
                 try {
                     await window.AIConversationStore.remove(user.id, conversation.id);
@@ -1149,7 +1170,7 @@ async function initializeAceChatbot(container, user) {
                     setIdleStatus();
                 } catch (error) {
                     console.error("Không thể xóa cuộc trò chuyện ACE:", error);
-                    setStatus(`Không thể xóa cuộc trò chuyện: ${error.message || "Lỗi Supabase."}`);
+                    setStatus("Không thể xóa cuộc trò chuyện. Vui lòng thử lại.");
                 }
             });
 
@@ -1190,7 +1211,7 @@ async function initializeAceChatbot(container, user) {
             return true;
         } catch (error) {
             console.error("Không thể đồng bộ lịch sử trò chuyện ACE:", error);
-            historyStorageError = `Không thể đồng bộ lịch sử với tài khoản: ${error.message || "Lỗi Supabase."}`;
+            historyStorageError = "Không thể đồng bộ lịch sử với tài khoản. Vui lòng thử lại.";
             setStatus(historyStorageError);
             return false;
         }
@@ -1257,7 +1278,12 @@ async function initializeAceChatbot(container, user) {
     });
     clearHistoryButton?.addEventListener("click", async () => {
         if (isSending) return;
-        if (!window.confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử trò chuyện với ACE không?")) return;
+        if (!await window.AppFeedback.confirm({
+            title: "Xóa lịch sử trò chuyện với ACE?",
+            message: "Toàn bộ lịch sử trò chuyện với ACE sẽ bị xóa khỏi tài khoản và thiết bị này.",
+            confirmText: "Xóa lịch sử",
+            tone: "danger"
+        })) return;
 
         try {
             await window.AIConversationStore.removeAll(user.id, "ace");
@@ -1278,7 +1304,7 @@ async function initializeAceChatbot(container, user) {
             setIdleStatus();
         } catch (error) {
             console.error("Không thể xóa lịch sử trò chuyện ACE:", error);
-            setStatus(`Không thể xóa lịch sử: ${error.message || "Lỗi Supabase."}`);
+            setStatus("Không thể xóa lịch sử trò chuyện. Vui lòng thử lại.");
         }
     });
     resetButton.addEventListener("click", () => {
@@ -1360,7 +1386,7 @@ async function initializeAceChatbot(container, user) {
                 setStatus("Đã dừng phản hồi.");
             } else {
                 console.error("Không thể gửi tin nhắn đến ACE:", error);
-                setStatus(`Không thể gửi tin nhắn: ${error.message || "Lỗi không xác định."}`);
+                setStatus("Không thể gửi tin nhắn. Vui lòng thử lại.");
             }
         } finally {
             requestController = null;
@@ -1406,7 +1432,7 @@ async function initializeAceChatbot(container, user) {
         widgetConversations = await window.ACEWidgetStateStore.load(user.id);
     } catch (error) {
         console.error("Không thể tải trạng thái widget ACE:", error);
-        historyStorageError = `Không thể tải lịch sử từ tài khoản: ${error.message || "Lỗi Supabase."}`;
+        historyStorageError = "Không thể tải lịch sử từ tài khoản. Vui lòng thử lại.";
     }
 
     let legacyConversations = [];
@@ -1415,7 +1441,7 @@ async function initializeAceChatbot(container, user) {
             .filter(conversation => conversation.id.startsWith("ace_"));
     } catch (error) {
         console.error("Không thể tải lịch sử ACE cũ:", error);
-        historyStorageError ||= `Không thể nhập lịch sử ACE cũ: ${error.message || "Lỗi Supabase."}`;
+        historyStorageError ||= "Không thể nhập lịch sử trò chuyện cũ. Vui lòng thử lại.";
     }
 
     const merged = new Map();
@@ -1451,7 +1477,7 @@ async function initializeAceChatbot(container, user) {
             await window.ACEWidgetStateStore.saveAll(user.id, conversations);
         } catch (error) {
             console.error("Không thể nhập lịch sử ACE vào trạng thái widget:", error);
-            historyStorageError = `Không thể đồng bộ lịch sử với tài khoản: ${error.message || "Lỗi Supabase."}`;
+            historyStorageError = "Không thể đồng bộ lịch sử với tài khoản. Vui lòng thử lại.";
         }
     }
     renderHistory();
@@ -1866,7 +1892,7 @@ function initializeTutorialHelp(container, role) {
             categoryList.replaceChildren();
             const message = document.createElement("p");
             message.className = "tutorial-error";
-            message.textContent = error.message || "Không thể tải hướng dẫn từ Supabase.";
+            message.textContent = "Không thể tải hướng dẫn. Vui lòng thử lại sau.";
             categoryList.appendChild(message);
             showArticlePlaceholder("Không tải được dữ liệu hướng dẫn.");
             setStatus("Kiểm tra kết nối Supabase và quyền đọc các bảng hướng dẫn.");
@@ -2036,7 +2062,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!container) return;
 
     try {
-        const response = await fetch("../components/sidebar.html", { cache: "no-store" });
+        const response = await fetch("../components/sidebar.html", { cache: "default" });
         if (!response.ok) {
             throw new Error(`Không thể tải sidebar: HTTP ${response.status}`);
         }

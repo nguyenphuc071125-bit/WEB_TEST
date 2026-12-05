@@ -54,7 +54,8 @@
     <div class="chat-history" id="chatHistorySection" hidden>
         <div class="chat-history-header">
             <button class="chat-history-toggle" id="chatHistoryToggle" type="button"
-                    aria-controls="chatHistoryList" aria-expanded="true">
+                    aria-label="Lịch sử trò chuyện" aria-controls="chatHistoryList"
+                    aria-expanded="true">
                 <span class="section-label">LỊCH SỬ TRÒ CHUYỆN</span>
                 <i data-lucide="chevron-up"></i>
             </button>
@@ -85,8 +86,8 @@
             <span class="notification-unread-count" id="notificationUnreadCount" hidden>0</span>
         </button>
 
-        <button class="setting-button" title="Cài đặt">
-            <i data-lucide="sliders-horizontal"></i>
+        <button class="setting-button" type="button" aria-label="Cài đặt" title="Cài đặt">
+            <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
         </button>
 
     </div>

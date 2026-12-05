@@ -162,7 +162,7 @@ loginForm.addEventListener("submit", async function (event) {
   }
 
   formFeedback.textContent = "Đang đăng nhập...";
-  formFeedback.style.color = "#555";
+  formFeedback.style.color = "var(--text-secondary)";
 
   const submitButton = loginForm.querySelector('[type="submit"]');
   submitButton.disabled = true;
@@ -185,7 +185,7 @@ loginForm.addEventListener("submit", async function (event) {
     if (membershipError) {
       console.error("Không thể tải vai trò sau khi đăng nhập:", membershipError);
       formFeedback.textContent = "Đăng nhập thành công nhưng không thể xác định vai trò tài khoản. Vui lòng thử lại.";
-      formFeedback.style.color = "#d9404f";
+      formFeedback.style.color = "var(--danger)";
       return;
     }
 
@@ -207,7 +207,7 @@ loginForm.addEventListener("submit", async function (event) {
   } catch (error) {
     console.error("Đăng nhập thất bại:", error);
     formFeedback.textContent = getAuthErrorMessage(error, "login");
-    formFeedback.style.color = "#d9404f";
+    formFeedback.style.color = "var(--danger)";
   } finally {
     submitButton.disabled = false;
   }
@@ -216,32 +216,32 @@ loginForm.addEventListener("submit", async function (event) {
 signupForm.addEventListener("submit", async event => {
     event.preventDefault();
     signupFeedback.textContent = "";
-    signupFeedback.style.color = "#555";
+    signupFeedback.style.color = "var(--text-secondary)";
 
     const fullName = signupNameInput.value.trim();
     const email = signupEmailInput.value.trim();
     const password = signupPasswordInput.value;
     if (!fullName) {
-        signupFeedback.style.color = "#d9404f";
+        signupFeedback.style.color = "var(--danger)";
         signupFeedback.textContent = "Vui lòng nhập họ và tên.";
         signupNameInput.focus();
         return;
     }
 
     if (!email) {
-        signupFeedback.style.color = "#d9404f";
+        signupFeedback.style.color = "var(--danger)";
         signupFeedback.textContent = "Vui lòng nhập email.";
         signupEmailInput.focus();
         return;
     }
     if (!validateEmail(email)) {
-        signupFeedback.style.color = "#d9404f";
+        signupFeedback.style.color = "var(--danger)";
         signupFeedback.textContent = "Email không đúng định dạng. Ví dụ: ten@congty.com.";
         signupEmailInput.focus();
         return;
     }
     if (password.length < 8) {
-        signupFeedback.style.color = "#d9404f";
+        signupFeedback.style.color = "var(--danger)";
         signupFeedback.textContent = "Mật khẩu cần có ít nhất 8 ký tự.";
         signupPasswordInput.focus();
         return;
@@ -264,14 +264,14 @@ signupForm.addEventListener("submit", async event => {
 
         if (error) throw error;
 
-        signupFeedback.style.color = "#2f9b74";
+        signupFeedback.style.color = "var(--success)";
         signupFeedback.textContent = data.session
             ? "Tạo tài khoản thành công. Tài khoản cần được trưởng nhóm liên kết với thành viên trước khi dùng workspace."
             : "Đã tạo tài khoản. Hãy kiểm tra email để xác nhận, sau đó liên hệ trưởng nhóm để được liên kết với workspace.";
         signupForm.reset();
     } catch (error) {
         console.error("Đăng ký thất bại:", error);
-        signupFeedback.style.color = "#d9404f";
+        signupFeedback.style.color = "var(--danger)";
         signupFeedback.textContent = getAuthErrorMessage(error, "signup");
     } finally {
         signupSubmit.disabled = false;
@@ -294,14 +294,14 @@ forgotPassword.addEventListener("click", async function () {
     const client = window.supabaseClient;
     if (!client?.auth) {
         formFeedback.textContent = "Không kết nối được Supabase. Vui lòng tải lại trang.";
-        formFeedback.style.color = "#d9404f";
+        formFeedback.style.color = "var(--danger)";
         return;
     }
 
     forgotPassword.disabled = true;
     forgotPassword.textContent = "Đang gửi...";
     formFeedback.textContent = "Đang gửi email khôi phục...";
-    formFeedback.style.color = "#555";
+    formFeedback.style.color = "var(--text-secondary)";
 
     try {
         const redirectTo = new URL("reset-password.html", window.location.href).toString();
@@ -310,11 +310,11 @@ forgotPassword.addEventListener("click", async function () {
 
         formFeedback.textContent =
             "Đã tiếp nhận yêu cầu. Nếu email có tài khoản, bạn sẽ nhận được liên kết đặt lại mật khẩu; nếu chưa đăng ký, sẽ không có email được gửi. Vì lý do bảo mật, hệ thống không xác nhận email có tài khoản hay không.";
-        formFeedback.style.color = "#2f9b74";
+        formFeedback.style.color = "var(--success)";
     } catch (error) {
         console.error("Không thể gửi email đặt lại mật khẩu:", error);
         formFeedback.textContent = getAuthErrorMessage(error, "recovery");
-        formFeedback.style.color = "#d9404f";
+        formFeedback.style.color = "var(--danger)";
     } finally {
         forgotPassword.disabled = false;
         forgotPassword.textContent = "Quên mật khẩu?";

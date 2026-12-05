@@ -95,6 +95,19 @@ function refreshIcons() {
     if (window.lucide) window.lucide.createIcons();
 }
 
+function syncResponsiveTableLabels(tbody) {
+    const table = tbody?.closest("table");
+    if (!table) return;
+
+    const labels = [...table.querySelectorAll("thead th")].map(cell =>
+        cell.textContent.trim() || cell.getAttribute("aria-label") || ""
+    );
+    [...tbody.rows].forEach(row => [...row.cells].forEach((cell, index) => {
+        if (cell.colSpan > 1) return;
+        cell.dataset.label = labels[index] || "";
+    }));
+}
+
 function formatRoleLabel(role = "") {
     return String(role)
         .replace(/[_-]+/g, " ")
@@ -757,8 +770,10 @@ function renderTaskTable() {
             return `
             <tr class="${overdueDays ? "task-row-overdue" : ""}">
                 <td class="task-name-cell" title="${escapeHTML(task.title)}">
+                    <span class="task-name-value">
                     ${escapeHTML(task.title || "Chưa có tiêu đề")}
                     ${meta ? `<small class="task-row-meta">${escapeHTML(meta)}</small>` : ""}
+                    </span>
                 </td>
 
                 <td>
@@ -794,6 +809,8 @@ function renderTaskTable() {
         `;
         }).join("");
     }
+
+    syncResponsiveTableLabels(el.tableBody);
 
     el.tableInfo.textContent = state.filteredTasks.length
         ? `Hiển thị ${start + 1}–${Math.min(
@@ -1176,7 +1193,7 @@ async function loadMyTaskComments(task) {
     if (error) {
         console.error("Không thể tải bình luận của công việc:", error);
         list.innerHTML = "";
-        status.textContent = `Không thể tải bình luận: ${error.message}`;
+        status.textContent = "Không thể tải bình luận. Vui lòng thử lại.";
         status.hidden = false;
         status.classList.add("is-error");
         return;
@@ -1197,7 +1214,12 @@ async function deleteMyTaskComment(commentId, button) {
         String(comment.user_id) === String(state.currentUserId);
     if (!task || !comment || comment.is_deleted ||
         (!state.isTeamLeader && !isAuthor)) return;
-    if (!window.confirm("Bạn có chắc muốn xóa bình luận này không?")) return;
+    if (!await window.AppFeedback.confirm({
+        title: "Xóa bình luận?",
+        message: "Bình luận này sẽ bị xóa khỏi công việc.",
+        confirmText: "Xóa bình luận",
+        tone: "danger"
+    })) return;
 
     const status = document.getElementById("myTaskCommentStatus");
     button.disabled = true;
@@ -1232,7 +1254,7 @@ async function deleteMyTaskComment(commentId, button) {
     } catch (error) {
         console.error("Không thể xóa bình luận của công việc:", error);
         if (state.selectedTask === task && status) {
-            status.textContent = `Không thể xóa bình luận: ${error.message}`;
+            status.textContent = "Không thể xóa bình luận. Vui lòng thử lại.";
             status.hidden = false;
             status.classList.add("is-error");
         }
@@ -1303,7 +1325,7 @@ async function submitMyTaskComment(event) {
     } catch (error) {
         console.error("Không thể gửi bình luận của công việc:", error);
         if (state.selectedTask === task && status) {
-            status.textContent = `Không thể gửi bình luận: ${error.message}`;
+            status.textContent = "Không thể gửi bình luận. Vui lòng thử lại.";
             status.hidden = false;
             status.classList.add("is-error");
         }
@@ -1595,7 +1617,7 @@ async function saveTaskSubmissionLink(event) {
     message.classList.remove("is-error", "is-success");
 
     try {
-        const { error } = await state.db
+        const { data, error } = await state.db
             .from("task_attachments")
             .insert({
                 task_id: task.id,
@@ -1603,20 +1625,12 @@ async function saveTaskSubmissionLink(event) {
                 file_url: submissionLink,
                 file_type: "text/uri-list",
                 uploaded_by: state.memberId
-            });
+            })
+            .select("attachment_id, task_id, file_name, file_url, file_type, file_size, uploaded_by, created_at")
+            .single();
 
         if (error) throw error;
 
-        const data = {
-            attachment_id: null,
-            task_id: task.id,
-            file_name: fileName,
-            file_url: submissionLink,
-            file_type: "text/uri-list",
-            file_size: null,
-            uploaded_by: state.memberId,
-            created_at: new Date().toISOString()
-        };
         task.attachments = [data, ...(task.attachments || [])];
         document.getElementById("submissionLinkSaved").innerHTML =
             renderSavedAttachments(task.attachments);
@@ -1627,7 +1641,7 @@ async function saveTaskSubmissionLink(event) {
         message.classList.add("is-success");
     } catch (error) {
         console.error("Lỗi lưu link bài làm:", error);
-        message.textContent = `Không thể lưu link bài làm: ${error.message}`;
+        message.textContent = "Không thể lưu link bài làm. Vui lòng thử lại.";
         message.classList.add("is-error");
     } finally {
         saveButton.disabled = false;
@@ -1644,7 +1658,12 @@ async function deleteTaskAttachment(attachmentId, button) {
         (state.isTeamLeader ||
             String(item.uploaded_by) === String(state.memberId))
     );
-    if (!attachment || !window.confirm(`Xóa link "${attachment.file_name || "Link bài làm"}"?`)) return;
+    if (!attachment || !await window.AppFeedback.confirm({
+        title: "Xóa link bài làm?",
+        message: `Link "${attachment.file_name || "Link bài làm"}" sẽ bị xóa khỏi công việc.`,
+        confirmText: "Xóa link",
+        tone: "danger"
+    })) return;
 
     button.disabled = true;
     button.textContent = "Đang xóa...";
@@ -1680,19 +1699,17 @@ async function deleteTaskAttachment(attachmentId, button) {
             message.textContent = "Đã xóa link bài làm.";
             message.classList.remove("is-error");
             message.classList.add("is-success");
-        } else {
-            window.alert("Đã xóa link bài làm.");
         }
+        window.AppFeedback.toast("Đã xóa link bài làm.");
         refreshIcons();
     } catch (error) {
         console.error("Lỗi xóa link bài làm:", error);
         if (message) {
-            message.textContent = `Không thể xóa link bài làm: ${error.message}`;
+            message.textContent = "Không thể xóa link bài làm. Vui lòng thử lại.";
             message.classList.remove("is-success");
             message.classList.add("is-error");
-        } else {
-            window.alert(`Không thể xóa link bài làm: ${error.message}`);
         }
+        window.AppFeedback.toast("Không thể xóa link bài làm. Vui lòng thử lại.", "error");
         button.disabled = false;
         button.textContent = "Xóa";
     }
@@ -1742,7 +1759,7 @@ async function submitProgress(event) {
 
     } catch (error) {
         console.error("Lỗi cập nhật tiến độ:", error);
-        alert(`Không thể cập nhật trạng thái: ${error.message}`);
+        window.AppFeedback.toast("Không thể cập nhật trạng thái. Vui lòng thử lại.", "error");
 
     } finally {
         submitButton.disabled = false;
@@ -1758,7 +1775,10 @@ async function submitProgress(event) {
 async function markTaskComplete() {
     if (!state.selectedTask) return;
     if (!state.isTeamLeader) {
-        alert("Chỉ trưởng nhóm mới có thể đánh dấu công việc hoàn thành.");
+        window.AppFeedback.toast(
+            "Chỉ trưởng nhóm mới có thể đánh dấu công việc hoàn thành.",
+            "error"
+        );
         return;
     }
 
@@ -1771,7 +1791,7 @@ async function markTaskComplete() {
 
     } catch (error) {
         console.error("Lỗi hoàn thành công việc:", error);
-        alert(`Không thể cập nhật trạng thái: ${error.message}`);
+        window.AppFeedback.toast("Không thể cập nhật trạng thái. Vui lòng thử lại.", "error");
 
     } finally {
         button.disabled = false;
@@ -1796,7 +1816,7 @@ async function startTask() {
     } catch (error) {
         console.error("Lỗi bắt đầu công việc:", error);
 
-        alert(`Không thể cập nhật trạng thái: ${error.message}`);
+        window.AppFeedback.toast("Không thể cập nhật trạng thái. Vui lòng thử lại.", "error");
 
     } finally {
         button.disabled = false;
@@ -1919,7 +1939,7 @@ document.addEventListener("submit", event => {
     } else if (event.target.id === "submissionLinkForm") {
         saveTaskSubmissionLink(event).catch(error => {
             console.error("Lỗi lưu link bài làm:", error);
-            alert(`Không thể lưu link bài làm: ${error.message}`);
+            window.AppFeedback.toast("Không thể lưu link bài làm. Vui lòng thử lại.", "error");
         });
     }
 });

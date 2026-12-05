@@ -510,7 +510,10 @@
             if (matchingEntry) {
                 showTaskDetail(matchingEntry[0], requestedTaskId);
             } else {
-                alert("Không tìm thấy công việc trong lịch sử sự kiện.");
+                window.AppFeedback.toast(
+                    "Không tìm thấy công việc trong lịch sử sự kiện.",
+                    "error"
+                );
             }
         }
     }
@@ -610,6 +613,7 @@
     loadData().catch(error => {
         console.error("Không thể tải lịch sử sự kiện từ Supabase:", error);
         dom.count.textContent = "Không thể tải dữ liệu";
-        dom.list.innerHTML = `<div class="history-message error">Không thể tải dữ liệu lịch sử: ${escapeHTML(error.message || "Lỗi Supabase")}</div>`;
+        console.error("Không thể tải dữ liệu lịch sử:", error);
+        dom.list.innerHTML = '<div class="history-message error">Không thể tải lịch sử. Vui lòng thử lại sau.</div>';
     });
 })();
